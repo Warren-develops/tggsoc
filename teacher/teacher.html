@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Learners Portal • The Green Garden Schools Online Classes</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- PeerJS CDN -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+
+        /* Zoom-style Teacher Spotlight Stage + Secondary Thumbnails */
+        .zoom-stage-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: 100%;
+        }
+        .main-spotlight-tile {
+            position: relative;
+            background: #041d11;
+            border: 2px solid #15803d;
+            border-radius: 20px;
+            overflow: hidden;
+            flex: 1;
+            min-height: 260px;
+            box-shadow: 0 20px 35px -15px rgba(0, 0, 0, 0.65);
+        }
+        .thumbnail-strip {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            min-height: 118px;
+            max-height: 132px;
+        }
+        .thumb-tile {
+            position: relative;
+            background: #0a291a;
+            border: 2px solid #1e3a2f;
+            border-radius: 14px;
+            overflow: hidden;
+            width: 185px;
+            min-width: 165px;
+            flex-shrink: 0;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+        .thumb-tile:hover {
+            border-color: #4ade80;
+        }
+        .main-spotlight-tile video,
+        .thumb-tile video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        @keyframes floatReaction {
+            0% { transform: translateY(20px) scale(0.75); opacity: 0; }
+            20% { opacity: 1; transform: translateY(0px) scale(1.15); }
+            100% { transform: translateY(-160px) scale(1); opacity: 0; }
+        }
+        .floating-emoji {
+            position: absolute;
+            bottom: 30px;
+            font-size: 2.2rem;
+            animation: floatReaction 2.3s ease-out forwards;
+            pointer-events: none;
+            z-index: 40;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- =========================================================================
+         LEARNER SIGN-IN SCREEN (No Self-Registration)
+    ========================================================================== -->
+    <div id="learner-login-section" class="flex-1 flex flex-col justify-between min-h-screen bg-gradient-to-br from-white via-green-50/60 to-emerald-100/40">
+        <header class="w-full border-b border-green-100/80 bg-white/80 backdrop-blur-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-green-700 text-white flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <span class="font-bold text-slate-900 tracking-tight text-sm sm:text-base">The Green Garden Schools</span>
+                </div>
+
+                <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                    <a href="parents.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Parents</a>
+                    <a href="learners.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-green-800 shadow-xs">Learners</a>
+                    <a href="teachers.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Teachers</a>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-md w-full mx-auto px-4 py-10">
+            <div class="bg-white border border-slate-200/90 rounded-3xl shadow-xl shadow-green-950/5 overflow-hidden">
+                <div class="p-7 pb-4 text-center">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-50 text-green-800 border border-green-200/80">
+                        Declared Learner Sign-In
+                    </span>
+                    <h1 class="text-2xl font-extrabold text-slate-900 mt-3 tracking-tight">Enter Virtual Classroom</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1.5">
+                        Sign in with the Email, Admission Number, and Password provided by your parent.
+                    </p>
+                </div>
+
+                <form id="learner-signin-form" onsubmit="handleLearnerSignIn(event)" class="p-7 pt-3 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Learner Email</label>
+                        <input id="login-learner-email" type="email" required placeholder="student@student.tggs.ac.ke"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none text-sm" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Admission Number</label>
+                        <input id="login-learner-adm" type="text" required placeholder="TGGS-2026-074"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none text-sm" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+                        <input id="login-learner-password" type="password" required placeholder="••••••••"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none text-sm" />
+                    </div>
+
+                    <button type="submit" id="learner-signin-btn"
+                        class="w-full py-3 px-4 rounded-xl bg-green-700 hover:bg-green-800 text-white font-semibold text-sm shadow-sm shadow-green-700/20 transition">
+                        Sign In to Learners Portal
+                    </button>
+                    <p class="text-[11px] text-slate-400 text-center">
+                        Self-registration is disabled. Parents manage learner declarations.
+                    </p>
+                </form>
+            </div>
+        </main>
+        <div class="h-6"></div>
+    </div>
+
+    <!-- =========================================================================
+         AUTHENTICATED LEARNER SHELL (Collapsible Sidebar + Fullscreen Classroom)
+    ========================================================================== -->
+    <div id="learner-portal-section" class="hidden min-h-screen flex bg-slate-50">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="learner-sidebar-overlay" onclick="toggleLearnerSidebar(false)" class="fixed inset-0 z-30 bg-slate-950/40 backdrop-blur-xs hidden lg:hidden"></div>
+
+        <!-- Collapsible Left Sidebar -->
+        <aside id="learner-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-68 bg-white border-r border-slate-200/80 flex flex-col justify-between transition-all duration-300 -translate-x-full lg:translate-x-0 shrink-0">
+            <div class="p-4 space-y-5 overflow-y-auto">
+                <div class="flex items-center justify-between px-2 pt-1">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-green-700 text-white flex items-center justify-center shadow-sm">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-extrabold text-slate-900 text-sm leading-tight">Green Garden</p>
+                            <p class="text-[11px] font-semibold text-green-700">Learners Portal</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleLearnerSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="space-y-1">
+                    <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Menu</p>
+                    <button id="tab-dashboard" onclick="switchLearnerView('dashboard')"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-green-50 text-green-800 border border-green-200/70 transition">
+                        <svg class="w-4 h-4 text-green-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                        <span>Dashboard</span>
+                    </button>
+
+                    <button id="tab-lessons" onclick="switchLearnerView('lessons')"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        <span>Live Lessons</span>
+                    </button>
+
+                    <button id="tab-settings" onclick="switchLearnerView('settings')"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        <span>Profile (Read-Only)</span>
+                    </button>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 space-y-1">
+                    <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">School Portals</p>
+                    <a href="parents.html" class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-green-50 hover:text-green-800 transition">
+                        <span>Parents Portal</span>
+                        <span>→</span>
+                    </a>
+                    <a href="teachers.html" class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-green-50 hover:text-green-800 transition">
+                        <span>Teachers Portal</span>
+                        <span>→</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-100 bg-slate-50/60 space-y-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-green-700 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                        G<span id="sidebar-learner-grade">7</span>
+                    </div>
+                    <div class="min-w-0">
+                        <p id="sidebar-learner-name" class="text-xs font-bold text-slate-900 truncate">Learner Name</p>
+                        <p id="sidebar-learner-adm" class="text-[11px] font-mono text-green-700 truncate">ADM-000</p>
+                    </div>
+                </div>
+                <button onclick="handleLearnerSignOut()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200/70 transition">
+                    Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <header id="learner-topbar" class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleLearnerSidebar()" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition" title="Toggle Navigation">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <div>
+                        <h1 id="learner-topbar-title" class="text-base sm:text-lg font-bold text-slate-900">Dashboard</h1>
+                        <p class="text-xs text-slate-500 hidden sm:block">The Green Garden Schools • Virtual Classroom</p>
+                    </div>
+                </div>
+
+                <span id="topbar-grade-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800">
+                    Grade 7
+                </span>
+            </header>
+
+            <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6">
+                <!-- =============================================================
+                     VIEW A: LEARNER DASHBOARD
+                ============================================================== -->
+                <div id="view-dashboard" class="space-y-6">
+                    <div class="bg-gradient-to-r from-green-800 to-emerald-700 rounded-3xl p-6 sm:p-7 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+                        <div>
+                            <p class="text-xs uppercase tracking-wider font-semibold text-green-200">Learner Hub</p>
+                            <h2 id="dash-welcome-title" class="text-2xl font-extrabold mt-1">Welcome, Learner</h2>
+                            <p class="text-sm text-green-100 mt-1">
+                                Showing live classes for <strong id="dash-grade-label">Grade 7</strong>. Attendance is logged automatically upon joining.
+                            </p>
+                        </div>
+                        <button onclick="switchLearnerView('lessons')"
+                            class="px-5 py-2.5 rounded-xl bg-white text-green-800 hover:bg-green-50 font-semibold text-sm shadow-xs transition self-start sm:self-auto">
+                            View Live Classes
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+                            <p class="text-xs font-semibold uppercase text-slate-400">Assigned Grade</p>
+                            <p id="dash-stat-grade" class="text-2xl font-extrabold text-slate-900 mt-1.5">Grade 7</p>
+                        </div>
+                        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+                            <p class="text-xs font-semibold uppercase text-slate-400">Live Lessons Now</p>
+                            <p id="dash-stat-live-count" class="text-2xl font-extrabold text-green-700 mt-1.5">0</p>
+                        </div>
+                        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+                            <p class="text-xs font-semibold uppercase text-slate-400">Status</p>
+                            <p id="dash-stat-status" class="text-lg font-bold text-emerald-700 mt-2">Active</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-base sm:text-lg font-bold text-slate-900">Live Lessons For Your Grade</h3>
+                            <button onclick="loadGradeClasses()" class="text-xs font-semibold text-green-700 hover:underline">Refresh</button>
+                        </div>
+                        <div id="dashboard-live-classes" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <p class="text-sm text-slate-500 col-span-full py-4">Checking live lessons...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =============================================================
+                     VIEW B: LESSONS LOBBY
+                ============================================================== -->
+                <div id="view-lessons" class="hidden space-y-6">
+                    <div id="lessons-lobby-card" class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">Grade <span id="lobby-grade-num">7</span> Virtual Classrooms</h3>
+                                <p class="text-xs text-slate-500">Joining enters fullscreen classroom mode automatically.</p>
+                            </div>
+                            <button onclick="loadGradeClasses()" class="px-3.5 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-green-800 border border-green-200 text-xs font-semibold self-start">
+                                Sync Classes
+                            </button>
+                        </div>
+                        <div id="lessons-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <p class="text-sm text-slate-500 col-span-full py-4">Loading lessons...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =============================================================
+                     VIEW C: READ-ONLY SETTINGS
+                ============================================================== -->
+                <div id="view-settings" class="hidden">
+                    <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs max-w-2xl">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">Learner Profile (Read-Only)</h3>
+                                <p class="text-xs text-slate-500">Managed by your parent/guardian and school records.</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800">Read-Only</span>
+                        </div>
+                        <dl id="readonly-profile-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"></dl>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         ZOOM-STYLE FULLSCREEN CLASSROOM OVERLAY
+         - Auto-closes sidebar and enters fullscreen on join
+         - Left Drawer with Tab Buttons: Chat | People Attending (with Pin)
+         - Center Stage: Teacher takes largest spotlight space (or Pinned user)
+         - Right Thin Vertical Panel: Quick Emojis + Raise Hand
+    ========================================================================== -->
+    <div id="learner-classroom-stage" class="fixed inset-0 z-50 hidden bg-slate-950 text-white flex flex-col select-none">
+        <!-- Floating Emoji Reaction Overlay -->
+        <div id="learner-reactions-layer" class="inset-0 pointer-events-none absolute overflow-hidden z-40"></div>
+
+        <!-- Top Zoom-like Header Bar -->
+        <div class="h-14 bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-600 text-white shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> LIVE
+                </span>
+                <div class="truncate">
+                    <h4 id="classroom-title" class="font-bold text-xs sm:text-sm truncate">Subject • Grade</h4>
+                    <p id="classroom-teacher-info" class="text-[11px] text-green-300 truncate">Teacher • Stream</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs shrink-0">
+                <span id="classroom-timer" class="px-2.5 py-1 rounded-lg bg-slate-800 text-green-300 font-mono">00:00</span>
+                <button id="btn-toggle-fullscreen" onclick="toggleFullscreenStage()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">
+                    Exit Fullscreen
+                </button>
+            </div>
+        </div>
+
+        <!-- Middle 3-Column Classroom Body: Left Tabbed Box | Center Teacher Spotlight | Right Thin Emoji Rail -->
+        <div class="flex-1 flex min-h-0 overflow-hidden relative">
+            <!-- LEFT SIDE BOX WITH TAB BUTTONS (Chat | People Attending) -->
+            <aside id="learner-left-drawer" class="w-72 sm:w-80 bg-slate-900/95 border-r border-slate-800 flex flex-col shrink-0 z-30">
+                <!-- Tab Buttons -->
+                <div class="p-2 border-b border-slate-800 grid grid-cols-2 gap-1.5 bg-slate-950/60">
+                    <button id="drawer-tab-chat" onclick="switchClassroomDrawerTab('chat')"
+                        class="py-2 px-3 rounded-xl text-xs font-bold bg-green-700 text-white transition">
+                        💬 Chat
+                    </button>
+                    <button id="drawer-tab-people" onclick="switchClassroomDrawerTab('people')"
+                        class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">
+                        👥 People (<span id="drawer-people-count">1</span>)
+                    </button>
+                </div>
+
+                <!-- Tab 1: Chat Panel -->
+                <div id="drawer-panel-chat" class="flex-1 flex flex-col min-h-0">
+                    <div id="learner-chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+                        <p class="text-slate-400 text-center py-4">Welcome to class chat!</p>
+                    </div>
+                    <form onsubmit="handleSendClassroomChat(event)" class="p-2.5 border-t border-slate-800 flex gap-2 bg-slate-950/50">
+                        <input id="learner-chat-input" type="text" required placeholder="Send a message..."
+                            class="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs font-semibold">
+                            Send
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Tab 2: People Attending Panel (with Pin Button for Everyone) -->
+                <div id="drawer-panel-people" class="hidden flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+                    <!-- Dynamically populated roster -->
+                </div>
+            </aside>
+
+            <!-- CENTER STAGE: TEACHER TAKES MOST SPACE + THUMBNAIL STRIP -->
+            <div class="flex-1 flex flex-col min-w-0 p-3 sm:p-4 bg-slate-950">
+                <div class="zoom-stage-layout">
+                    <!-- Main Spotlight Tile (Teacher by default, or Pinned participant) -->
+                    <div id="learner-spotlight-container" class="main-spotlight-tile flex items-center justify-center">
+                        <!-- Spotlight video injected here -->
+                    </div>
+
+                    <!-- Secondary Participants Strip -->
+                    <div id="learner-thumbnails-strip" class="thumbnail-strip">
+                        <!-- Other participants & self preview injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT THIN PANEL WITH EMOJIS & QUICK ACTIONS -->
+            <aside class="w-14 sm:w-16 bg-slate-900/95 border-l border-slate-800 flex flex-col items-center justify-between py-4 px-1.5 shrink-0 z-20">
+                <div class="flex flex-col items-center gap-2.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">React</span>
+                    <button onclick="sendClassroomReaction('👍')" title="Thumbs Up" class="w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 hover:scale-110 transition text-lg flex items-center justify-center">👍</button>
+                    <button onclick="sendClassroomReaction('👏')" title="Clap" class="w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 hover:scale-110 transition text-lg flex items-center justify-center">👏</button>
+                    <button onclick="sendClassroomReaction('❤️')" title="Heart" class="w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 hover:scale-110 transition text-lg flex items-center justify-center">❤️</button>
+                    <button onclick="sendClassroomReaction('😂')" title="Laugh" class="w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 hover:scale-110 transition text-lg flex items-center justify-center">😂</button>
+                    <button onclick="sendClassroomReaction('🎉')" title="Celebrate" class="w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 hover:scale-110 transition text-lg flex items-center justify-center">🎉</button>
+                    <button onclick="sendClassroomReaction('🤔')" title="Thinking" class="w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 hover:scale-110 transition text-lg flex items-center justify-center">🤔</button>
+                </div>
+
+                <div class="flex flex-col items-center gap-2">
+                    <button id="btn-raise-hand" onclick="toggleRaiseHand()" title="Raise / Lower Hand"
+                        class="w-11 h-11 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-lg flex items-center justify-center transition">
+                        ✋
+                    </button>
+                    <span class="text-[9px] font-semibold text-slate-400 text-center">Hand</span>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Bottom Zoom-Style Control Dock -->
+        <div class="h-16 bg-slate-900 border-t border-slate-800 px-4 flex items-center justify-between sm:justify-center gap-3 shrink-0">
+            <button onclick="toggleLeftClassroomDrawer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+                Chat / People
+            </button>
+            <button id="btn-toggle-mic" onclick="toggleLearnerMic()"
+                class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition">
+                🎤 Mic On
+            </button>
+            <button id="btn-toggle-cam" onclick="toggleLearnerCam()"
+                class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition">
+                📹 Cam On
+            </button>
+            <button onclick="leaveLearnerClassroom(false)"
+                class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                Leave Class
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const { createClient } = supabase;
+        const supabaseClient = createClient(
+            'https://wckrvbonrlgygmqsxlhr.supabase.co',
+            'sb_publishable_i1oVMKzaRs3YEkj9_Dz6Sw_l8ltNasb',
+            { auth: { persistSession: true, storageKey: 'tggsocauth' } }
+        );
+
+        let currentLearner = null;
+        let availableClasses = [];
+        let activeClass = null;
+        let activeAttendanceId = null;
+        let realtimeChannel = null;
+        let peerInstance = null;
+        let localStream = null;
+        let activePeerCalls = {};
+        let participantsMap = {}; // peerId -> { peerId, name, role, admission_number, stream, handRaised }
+        let pinnedPeerId = null; // null = auto-spotlight Teacher
+        let micEnabled = true;
+        let camEnabled = true;
+        let handRaised = false;
+        let classTimerInterval = null;
+        let secondsElapsed = 0;
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const palette = {
+                success: 'bg-green-800 text-white border-green-600',
+                error: 'bg-red-700 text-white border-red-500',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-medium ${palette[type] || palette.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.2s ease';
+                setTimeout(() => toast.remove(), 220);
+            }, 3600);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function toggleLearnerSidebar(forceState) {
+            const sidebar = document.getElementById('learner-sidebar');
+            const overlay = document.getElementById('learner-sidebar-overlay');
+            const isMobile = window.innerWidth < 1024;
+            if (isMobile) {
+                const shouldOpen = typeof forceState === 'boolean' ? forceState : sidebar.classList.contains('-translate-x-full');
+                sidebar.classList.toggle('-translate-x-full', !shouldOpen);
+                overlay.classList.toggle('hidden', !shouldOpen);
+            } else {
+                if (typeof forceState === 'boolean') {
+                    sidebar.classList.toggle('lg:hidden', !forceState);
+                } else {
+                    sidebar.classList.toggle('lg:hidden');
+                }
+            }
+        }
+
+        function toggleLeftClassroomDrawer() {
+            document.getElementById('learner-left-drawer').classList.toggle('hidden');
+        }
+
+        function switchClassroomDrawerTab(tab) {
+            const isChat = tab === 'chat';
+            document.getElementById('drawer-panel-chat').classList.toggle('hidden', !isChat);
+            document.getElementById('drawer-panel-people').classList.toggle('hidden', isChat);
+
+            document.getElementById('drawer-tab-chat').className = isChat
+                ? 'py-2 px-3 rounded-xl text-xs font-bold bg-green-700 text-white transition'
+                : 'py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition';
+            document.getElementById('drawer-tab-people').className = !isChat
+                ? 'py-2 px-3 rounded-xl text-xs font-bold bg-green-700 text-white transition'
+                : 'py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition';
+        }
+
+        async function handleLearnerSignIn(event) {
+            event.preventDefault();
+            const btn = document.getElementById('learner-signin-btn');
+            const email = document.getElementById('login-learner-email').value.trim().toLowerCase();
+            const adm = document.getElementById('login-learner-adm').value.trim();
+            const password = document.getElementById('login-learner-password').value;
+
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('learners')
+                    .select('*')
+                    .ilike('email', email)
+                    .eq('admission_number', adm)
+                    .maybeSingle();
+
+                if (error) throw error;
+                if (!data || data.password !== password) {
+                    throw new Error('Invalid Email, Admission Number, or Password.');
+                }
+
+                currentLearner = data;
+                sessionStorage.setItem('tggs_active_learner', JSON.stringify(data));
+                activateLearnerSession();
+                showToast(`Welcome, ${data.name}!`);
+            } catch (err) {
+                showToast(err.message || 'Sign-in failed.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Sign In to Learners Portal';
+            }
+        }
+
+        function handleLearnerSignOut() {
+            leaveLearnerClassroom(false);
+            currentLearner = null;
+            sessionStorage.removeItem('tggs_active_learner');
+            document.getElementById('learner-portal-section').classList.add('hidden');
+            document.getElementById('learner-login-section').classList.remove('hidden');
+            showToast('Signed out.');
+        }
+
+        function activateLearnerSession() {
+            document.getElementById('learner-login-section').classList.add('hidden');
+            document.getElementById('learner-portal-section').classList.remove('hidden');
+
+            document.getElementById('sidebar-learner-name').textContent = currentLearner.name;
+            document.getElementById('sidebar-learner-grade').textContent = currentLearner.grade;
+            document.getElementById('sidebar-learner-adm').textContent = currentLearner.admission_number;
+            document.getElementById('topbar-grade-badge').textContent = `Grade ${currentLearner.grade}`;
+
+            document.getElementById('dash-welcome-title').textContent = `Welcome, ${currentLearner.name}`;
+            document.getElementById('dash-grade-label').textContent = `Grade ${currentLearner.grade}`;
+            document.getElementById('dash-stat-grade').textContent = `Grade ${currentLearner.grade}`;
+            document.getElementById('dash-stat-status').textContent = currentLearner.is_banned ? 'Restricted' : 'Active';
+            document.getElementById('lobby-grade-num').textContent = currentLearner.grade;
+
+            renderReadOnlySettings();
+            loadGradeClasses();
+            subscribeToGradeClasses();
+        }
+
+        function switchLearnerView(viewName) {
+            const titles = { dashboard: 'Dashboard', lessons: 'Live Lessons', settings: 'Profile (Read-Only)' };
+            document.getElementById('learner-topbar-title').textContent = titles[viewName] || 'Learners Portal';
+
+            ['dashboard', 'lessons', 'settings'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+                const tab = document.getElementById(`tab-${v}`);
+                if (v === viewName) {
+                    tab.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-green-50 text-green-800 border border-green-200/70 transition';
+                } else {
+                    tab.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition';
+                }
+            });
+            if (window.innerWidth < 1024) toggleLearnerSidebar(false);
+        }
+
+        function renderReadOnlySettings() {
+            const container = document.getElementById('readonly-profile-fields');
+            const fields = [
+                ['Full Name', currentLearner.name],
+                ['Gender', currentLearner.gender],
+                ['Email Address', currentLearner.email],
+                ['Grade', `Grade ${currentLearner.grade}`],
+                ['Admission Number', currentLearner.admission_number],
+                ['Declared Date', currentLearner.date || '—']
+            ];
+            container.innerHTML = fields.map(([label, val]) => `
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                    <dt class="text-xs font-semibold uppercase text-slate-400">${escapeHtml(label)}</dt>
+                    <dd class="text-sm font-bold text-slate-900 mt-1 break-all">${escapeHtml(val)}</dd>
+                </div>
+            `).join('');
+        }
+
+        async function loadGradeClasses() {
+            if (!currentLearner) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('classes')
+                    .select('*')
+                    .eq('grade', Number(currentLearner.grade))
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+                availableClasses = (data || []).filter(c => c.status === 'live');
+                renderClassCards();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function subscribeToGradeClasses() {
+            if (!currentLearner) return;
+            supabaseClient
+                .channel(`learner-grade-classes-${currentLearner.grade}`)
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'classes' }, (payload) => {
+                    loadGradeClasses();
+                    if (activeClass && payload.new && payload.new.id === activeClass.id && payload.new.status === 'ended') {
+                        showToast('The teacher ended this live class.', 'info');
+                        leaveLearnerClassroom(false);
+                    }
+                })
+                .subscribe();
+        }
+
+        function renderClassCards() {
+            const dashContainer = document.getElementById('dashboard-live-classes');
+            const lobbyContainer = document.getElementById('lessons-list-container');
+            document.getElementById('dash-stat-live-count').textContent = availableClasses.length;
+
+            if (!availableClasses.length) {
+                const emptyHtml = `
+                    <div class="col-span-full bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-6 text-center">
+                        <p class="font-bold text-slate-800">No live classes right now for Grade ${escapeHtml(currentLearner.grade)}</p>
+                        <p class="text-xs text-slate-500 mt-1">Live lessons started by your teachers appear here immediately.</p>
+                    </div>
+                `;
+                dashContainer.innerHTML = emptyHtml;
+                lobbyContainer.innerHTML = emptyHtml;
+                return;
+            }
+
+            const cardsHtml = availableClasses.map(cls => {
+                const isBanned = Array.isArray(cls.banned_learners) && cls.banned_learners.includes(currentLearner.admission_number);
+                return `
+                    <div class="border border-slate-200/90 bg-white hover:border-green-300 rounded-2xl p-5 flex flex-col justify-between gap-4 transition">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">
+                                    <span class="w-2 h-2 rounded-full bg-green-600 animate-pulse"></span> LIVE
+                                </span>
+                                <span class="text-xs font-semibold text-slate-500">${escapeHtml(cls.class_stream)} • ${escapeHtml(cls.duration_minutes)} mins</span>
+                            </div>
+                            <h4 class="text-base font-bold text-slate-900 mt-2.5">${escapeHtml(cls.subject)} — Grade ${escapeHtml(cls.grade)}</h4>
+                            ${cls.topic ? `<p class="text-xs font-medium text-green-800 mt-0.5">Topic: ${escapeHtml(cls.topic)}</p>` : ''}
+                            <p class="text-xs text-slate-500 mt-1">Teacher: <span class="font-semibold text-slate-800">${escapeHtml(cls.teacher_name)}</span></p>
+                        </div>
+
+                        ${isBanned
+                            ? `<span class="px-3.5 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-semibold text-center">Removed from this session</span>`
+                            : `<button onclick="joinLearnerClassroom('${escapeHtml(cls.id)}')" class="w-full py-2.5 px-4 rounded-xl bg-green-700 hover:bg-green-800 text-white text-xs sm:text-sm font-semibold shadow-xs transition">Join Fullscreen Classroom</button>`
+                        }
+                    </div>
+                `;
+            }).join('');
+
+            dashContainer.innerHTML = cardsHtml;
+            lobbyContainer.innerHTML = cardsHtml;
+        }
+
+        // =====================================================================
+        // JOIN FULLSCREEN CLASSROOM + LOG ATTENDANCE + TEACHER SPOTLIGHT + PINNING
+        // =====================================================================
+        async function joinLearnerClassroom(classId) {
+            const targetClass = availableClasses.find(c => String(c.id) === String(classId));
+            if (!targetClass) return;
+            if (Number(targetClass.grade) !== Number(currentLearner.grade) || targetClass.status !== 'live') {
+                showToast('You cannot join this class.', 'error');
+                return;
+            }
+            if (Array.isArray(targetClass.banned_learners) && targetClass.banned_learners.includes(currentLearner.admission_number)) {
+                showToast('You were removed from this class.', 'error');
+                return;
+            }
+
+            // 1. Close sidebar & enter Fullscreen Classroom Stage
+            toggleLearnerSidebar(false);
+            activeClass = targetClass;
+            pinnedPeerId = null;
+            participantsMap = {};
+
+            const stageEl = document.getElementById('learner-classroom-stage');
+            stageEl.classList.remove('hidden');
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+
+            document.getElementById('classroom-title').textContent = `${targetClass.subject} • Grade ${targetClass.grade}`;
+            document.getElementById('classroom-teacher-info').textContent = `Teacher: ${targetClass.teacher_name} (${targetClass.class_stream})`;
+            document.getElementById('learner-chat-messages').innerHTML = '';
+
+            // 2. Record Attendance in Supabase for Parents Portal
+            try {
+                const { data: attRow } = await supabaseClient
+                    .from('class_attendance')
+                    .insert([{
+                        class_id: targetClass.id,
+                        room_id: targetClass.room_id,
+                        subject: targetClass.subject,
+                        grade: targetClass.grade,
+                        class_stream: targetClass.class_stream,
+                        teacher_name: targetClass.teacher_name,
+                        learner_id: currentLearner.id,
+                        learner_name: currentLearner.name,
+                        admission_number: currentLearner.admission_number,
+                        status: 'Present'
+                    }])
+                    .select()
+                    .single();
+                activeAttendanceId = attRow?.id || null;
+            } catch (err) {
+                console.warn('Attendance log note:', err.message);
+            }
+
+            // 3. Acquire Local Camera/Mic
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            } catch (_) {
+                showToast('Camera/Mic unavailable — joined in view mode.', 'info');
+                localStream = null;
+            }
+
+            const peerId = `tggs-learner-${currentLearner.admission_number.replace(/[^a-zA-Z0-9]/g, '')}-${Date.now().toString().slice(-4)}`;
+            participantsMap[peerId] = {
+                peerId,
+                name: `${currentLearner.name} (You)`,
+                role: 'learner',
+                admission_number: currentLearner.admission_number,
+                stream: localStream,
+                isLocal: true,
+                handRaised: false
+            };
+            // Placeholder teacher tile until teacher stream connects so teacher always holds main spotlight
+            participantsMap['teacher-spotlight-placeholder'] = {
+                peerId: 'teacher-spotlight-placeholder',
+                name: `${targetClass.teacher_name} (Teacher)`,
+                role: 'teacher',
+                stream: null,
+                isLocal: false
+            };
+
+            renderClassroomStage();
+            renderPeopleAttendingList();
+
+            peerInstance = new Peer(peerId, { debug: 1 });
+            peerInstance.on('call', (call) => {
+                call.answer(localStream || undefined);
+                activePeerCalls[call.peer] = call;
+                call.on('stream', (remoteStream) => {
+                    const isTeacher = call.peer.startsWith('tggs-host-');
+                    if (isTeacher) {
+                        delete participantsMap['teacher-spotlight-placeholder'];
+                    }
+                    participantsMap[call.peer] = {
+                        ...(participantsMap[call.peer] || {}),
+                        peerId: call.peer,
+                        name: isTeacher ? `${targetClass.teacher_name} (Teacher)` : (participantsMap[call.peer]?.name || 'Classmate'),
+                        role: isTeacher ? 'teacher' : 'learner',
+                        stream: remoteStream,
+                        isLocal: false
+                    };
+                    renderClassroomStage();
+                    renderPeopleAttendingList();
+                });
+            });
+
+            realtimeChannel = supabaseClient.channel(`room-${targetClass.room_id}`, {
+                config: { presence: { key: peerId } }
+            });
+
+            realtimeChannel
+                .on('presence', { event: 'sync' }, () => {
+                    const state = realtimeChannel.presenceState();
+                    Object.values(state).forEach(arr => {
+                        arr.forEach(meta => {
+                            if (meta.peerId && meta.peerId !== peerId) {
+                                if (meta.role === 'teacher') {
+                                    delete participantsMap['teacher-spotlight-placeholder'];
+                                }
+                                participantsMap[meta.peerId] = {
+                                    ...(participantsMap[meta.peerId] || {}),
+                                    ...meta,
+                                    isLocal: false
+                                };
+                            }
+                        });
+                    });
+                    renderClassroomStage();
+                    renderPeopleAttendingList();
+                })
+                .on('broadcast', { event: 'chat' }, ({ payload }) => {
+                    appendChatMessage(payload.sender, payload.role, payload.text, payload.time);
+                })
+                .on('broadcast', { event: 'reaction' }, ({ payload }) => {
+                    spawnFloatingEmoji(payload.emoji);
+                })
+                .on('broadcast', { event: 'mute-student' }, ({ payload }) => {
+                    if (payload.admission_number === currentLearner.admission_number) {
+                        if (localStream) localStream.getAudioTracks().forEach(t => (t.enabled = false));
+                        micEnabled = false;
+                        updateMicButtonUI();
+                        showToast('Muted by teacher.', 'info');
+                    }
+                })
+                .on('broadcast', { event: 'ban-student' }, ({ payload }) => {
+                    if (payload.admission_number === currentLearner.admission_number) {
+                        showToast('Removed from class by teacher.', 'error');
+                        leaveLearnerClassroom(true);
+                    }
+                })
+                .on('broadcast', { event: 'class-ended' }, () => {
+                    showToast('Teacher ended the class.', 'info');
+                    leaveLearnerClassroom(false);
+                })
+                .subscribe(async (status) => {
+                    if (status === 'SUBSCRIBED') {
+                        await realtimeChannel.track({
+                            role: 'learner',
+                            name: currentLearner.name,
+                            admission_number: currentLearner.admission_number,
+                            grade: currentLearner.grade,
+                            peerId,
+                            handRaised: false
+                        });
+                        realtimeChannel.send({
+                            type: 'broadcast',
+                            event: 'learner-ready',
+                            payload: {
+                                peerId,
+                                name: currentLearner.name,
+                                admission_number: currentLearner.admission_number,
+                                grade: currentLearner.grade
+                            }
+                        });
+                    }
+                });
+
+            secondsElapsed = 0;
+            clearInterval(classTimerInterval);
+            classTimerInterval = setInterval(() => {
+                secondsElapsed++;
+                const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+                const secs = String(secondsElapsed % 60).padStart(2, '0');
+                document.getElementById('classroom-timer').textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        // Renders Teacher as the Dominant Main Spotlight (unless another participant is Pinned)
+        function renderClassroomStage() {
+            const spotlightEl = document.getElementById('learner-spotlight-container');
+            const stripEl = document.getElementById('learner-thumbnails-strip');
+            const allParticipants = Object.values(participantsMap);
+            if (!allParticipants.length) return;
+
+            let spotlightPerson = pinnedPeerId ? participantsMap[pinnedPeerId] : null;
+            if (!spotlightPerson) {
+                spotlightPerson = allParticipants.find(p => p.role === 'teacher') || allParticipants[0];
+            }
+
+            const secondaryPeople = allParticipants.filter(p => p.peerId !== spotlightPerson.peerId);
+
+            // Render Main Spotlight (Teacher takes most screen space)
+            spotlightEl.innerHTML = `
+                <video id="spotlight-video" autoplay playsinline ${spotlightPerson.isLocal ? 'muted' : ''}></video>
+                ${!spotlightPerson.stream ? `
+                    <div class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-green-950 to-slate-950 text-center p-4">
+                        <div class="w-20 h-20 rounded-full bg-green-700/40 border-2 border-green-500 flex items-center justify-center text-3xl font-extrabold text-green-200">
+                            ${escapeHtml((spotlightPerson.name || 'T').charAt(0).toUpperCase())}
+                        </div>
+                        <p class="mt-3 font-bold text-base sm:text-lg text-white">${escapeHtml(spotlightPerson.name)}</p>
+                        <p class="text-xs text-green-300 mt-1">${spotlightPerson.role === 'teacher' ? 'Instructor Main Stage' : 'Audio / Screen Feed'}</p>
+                    </div>
+                ` : ''}
+                <div class="absolute top-3 left-3 flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-green-700/90 text-white shadow">
+                        ${spotlightPerson.role === 'teacher' ? '🎓 Teacher Spotlight' : '📌 Pinned View'}
+                    </span>
+                    ${pinnedPeerId ? `<button onclick="pinParticipant(null)" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900/85 hover:bg-slate-800 text-amber-300 border border-amber-400/40">Unpin</button>` : ''}
+                </div>
+                <div class="absolute bottom-3 left-3 bg-slate-950/80 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white">
+                    ${escapeHtml(spotlightPerson.name)}
+                </div>
+            `;
+            const mainVid = document.getElementById('spotlight-video');
+            if (mainVid && spotlightPerson.stream) {
+                mainVid.srcObject = spotlightPerson.stream;
+            }
+
+            // Render Secondary Strip with Pin Button on every tile
+            stripEl.innerHTML = secondaryPeople.map(person => `
+                <div class="thumb-tile group">
+                    <video id="thumb-vid-${escapeHtml(person.peerId)}" autoplay playsinline ${person.isLocal ? 'muted' : ''}></video>
+                    ${!person.stream ? `
+                        <div class="absolute inset-0 flex items-center justify-center bg-slate-900 text-green-300 font-bold text-lg">
+                            ${escapeHtml((person.name || 'L').charAt(0).toUpperCase())}
+                        </div>
+                    ` : ''}
+                    <button onclick="pinParticipant('${escapeHtml(person.peerId)}')"
+                        class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-green-700 text-[10px] font-bold text-white opacity-90 transition">
+                        📌 Pin
+                    </button>
+                    <div class="absolute bottom-1.5 left-1.5 right-1.5 bg-slate-950/80 px-2 py-1 rounded-lg text-[11px] font-semibold text-white truncate">
+                        ${escapeHtml(person.name)}
+                    </div>
+                </div>
+            `).join('');
+
+            secondaryPeople.forEach(person => {
+                const v = document.getElementById(`thumb-vid-${person.peerId}`);
+                if (v && person.stream) v.srcObject = person.stream;
+            });
+        }
+
+        function renderPeopleAttendingList() {
+            const listEl = document.getElementById('drawer-panel-people');
+            const people = Object.values(participantsMap).filter(p => p.peerId !== 'teacher-spotlight-placeholder');
+            document.getElementById('drawer-people-count').textContent = people.length;
+
+            listEl.innerHTML = people.map(person => {
+                const isPinned = pinnedPeerId === person.peerId;
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-white truncate">
+                                ${escapeHtml(person.name)}
+                                ${person.handRaised ? '<span class="ml-1 text-amber-400">✋</span>' : ''}
+                            </p>
+                            <p class="text-[10px] uppercase tracking-wider ${person.role === 'teacher' ? 'text-green-400 font-bold' : 'text-slate-400'}">
+                                ${escapeHtml(person.role || 'learner')}
+                            </p>
+                        </div>
+                        <button onclick="pinParticipant('${isPinned ? '' : escapeHtml(person.peerId)}')"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isPinned ? 'bg-amber-400 text-slate-950' : 'bg-slate-700 hover:bg-green-700 text-white'} transition shrink-0">
+                            ${isPinned ? 'Pinned' : '📌 Pin'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function pinParticipant(peerId) {
+            pinnedPeerId = peerId || null;
+            renderClassroomStage();
+            renderPeopleAttendingList();
+        }
+
+        async function leaveLearnerClassroom(wasBanned) {
+            clearInterval(classTimerInterval);
+
+            if (activeAttendanceId) {
+                try {
+                    await supabaseClient
+                        .from('class_attendance')
+                        .update({ left_at: new Date().toISOString() })
+                        .eq('id', activeAttendanceId);
+                } catch (_) {}
+                activeAttendanceId = null;
+            }
+
+            Object.values(activePeerCalls).forEach(c => { try { c.close(); } catch (_) {} });
+            activePeerCalls = {};
+            participantsMap = {};
+
+            if (peerInstance) { try { peerInstance.destroy(); } catch (_) {} peerInstance = null; }
+            if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+            if (realtimeChannel) { supabaseClient.removeChannel(realtimeChannel); realtimeChannel = null; }
+
+            if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+            }
+
+            activeClass = null;
+            handRaised = false;
+            document.getElementById('learner-classroom-stage').classList.add('hidden');
+            // Re-open sidebar on desktop when leaving class
+            if (window.innerWidth >= 1024) {
+                document.getElementById('learner-sidebar').classList.remove('lg:hidden');
+            }
+            if (wasBanned) loadGradeClasses();
+        }
+
+        function toggleFullscreenStage() {
+            const btn = document.getElementById('btn-toggle-fullscreen');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+                btn.textContent = 'Exit Fullscreen';
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+                btn.textContent = 'Enter Fullscreen';
+            }
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            const btn = document.getElementById('btn-toggle-fullscreen');
+            if (btn) {
+                btn.textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Enter Fullscreen';
+            }
+        });
+
+        function toggleLearnerMic() {
+            if (!localStream) return;
+            micEnabled = !micEnabled;
+            localStream.getAudioTracks().forEach(t => (t.enabled = micEnabled));
+            updateMicButtonUI();
+        }
+
+        function updateMicButtonUI() {
+            const btn = document.getElementById('btn-toggle-mic');
+            btn.textContent = micEnabled ? '🎤 Mic On' : '🔇 Muted';
+            btn.className = micEnabled
+                ? 'px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition'
+                : 'px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold transition';
+        }
+
+        function toggleLearnerCam() {
+            if (!localStream) return;
+            camEnabled = !camEnabled;
+            localStream.getVideoTracks().forEach(t => (t.enabled = camEnabled));
+            document.getElementById('btn-toggle-cam').textContent = camEnabled ? '📹 Cam On' : '📷 Cam Off';
+        }
+
+        async function toggleRaiseHand() {
+            handRaised = !handRaised;
+            const btn = document.getElementById('btn-raise-hand');
+            btn.className = handRaised
+                ? 'w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 text-lg flex items-center justify-center shadow transition'
+                : 'w-11 h-11 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-lg flex items-center justify-center transition';
+
+            if (realtimeChannel && peerInstance) {
+                await realtimeChannel.track({
+                    role: 'learner',
+                    name: currentLearner.name,
+                    admission_number: currentLearner.admission_number,
+                    grade: currentLearner.grade,
+                    peerId: peerInstance.id,
+                    handRaised
+                });
+            }
+        }
+
+        function sendClassroomReaction(emoji) {
+            spawnFloatingEmoji(emoji);
+            if (realtimeChannel) {
+                realtimeChannel.send({ type: 'broadcast', event: 'reaction', payload: { emoji } });
+            }
+        }
+
+        function spawnFloatingEmoji(emoji) {
+            const layer = document.getElementById('learner-reactions-layer');
+            const el = document.createElement('div');
+            el.className = 'floating-emoji';
+            el.textContent = emoji;
+            el.style.right = `${70 + Math.random() * 80}px`;
+            layer.appendChild(el);
+            setTimeout(() => el.remove(), 2300);
+        }
+
+        function handleSendClassroomChat(event) {
+            event.preventDefault();
+            const input = document.getElementById('learner-chat-input');
+            const text = input.value.trim();
+            if (!text || !realtimeChannel) return;
+
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            realtimeChannel.send({
+                type: 'broadcast',
+                event: 'chat',
+                payload: { sender: currentLearner.name, role: 'Learner', text, time }
+            });
+            appendChatMessage(currentLearner.name, 'Learner', text, time);
+            input.value = '';
+        }
+
+        function appendChatMessage(sender, role, text, time) {
+            const box = document.getElementById('learner-chat-messages');
+            const item = document.createElement('div');
+            item.className = 'bg-slate-800/90 border border-slate-700/80 rounded-xl p-2.5';
+            const badgeColor = role === 'Teacher' ? 'bg-green-600 text-white' : 'bg-slate-700 text-emerald-300';
+            item.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="font-bold text-white">${escapeHtml(sender)} <span class="px-1.5 py-0.5 rounded text-[10px] ${badgeColor}">${escapeHtml(role)}</span></span>
+                    <span class="text-[10px] text-slate-400">${escapeHtml(time)}</span>
+                </div>
+                <p class="text-slate-200 break-words">${escapeHtml(text)}</p>
+            `;
+            box.appendChild(item);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = sessionStorage.getItem('tggs_active_learner');
+            if (saved) {
+                try {
+                    currentLearner = JSON.parse(saved);
+                    if (currentLearner?.id) activateLearnerSession();
+                } catch (_) {}
+            }
+        });
+    </script>
+</body>
+</html>
