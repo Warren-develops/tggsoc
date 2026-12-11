@@ -230,6 +230,14 @@
                         <span>Analytics</span>
                     </button>
 
+                    <button id="tab-leaderboard" onclick="switchLearnerView('leaderboard')"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-7-14h14l-1 8H8L5 4H3m4 3 1 8m11-8-1 8" />
+                        </svg>
+                        <span>Leaderboard</span>
+                    </button>
+
                     <button id="tab-badges" onclick="switchLearnerView('badges')"
                         class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
@@ -334,19 +342,6 @@
                     </div>
 
                     <div class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
-                        <div class="flex items-center justify-between mb-4">
-                            <div>
-                                <h3 class="text-base sm:text-lg font-bold text-slate-900">Points Leaderboard</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Learners with the most points</p>
-                            </div>
-                            <button onclick="loadPointsLeaderboard()" class="text-xs font-semibold text-green-700 hover:underline">Refresh</button>
-                        </div>
-                        <ol id="points-leaderboard" class="divide-y divide-slate-100">
-                            <li class="py-3 text-sm text-slate-500">Loading leaderboard...</li>
-                        </ol>
-                    </div>
-
-                    <div class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
                         <div class="flex items-center justify-between gap-3 mb-4">
                             <div>
                                 <h3 class="text-base sm:text-lg font-bold text-slate-900">My Badges</h3>
@@ -410,12 +405,31 @@
                 </div>
 
                 <!-- =============================================================
-                     VIEW D: BADGES
+                     VIEW D: POINTS LEADERBOARD
+                ============================================================== -->
+                <div id="view-leaderboard" class="hidden space-y-6">
+                    <div class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-900">Points Leaderboard</h2>
+                                <p class="text-sm text-slate-500 mt-1">Learners with the most points and their earned badges.</p>
+                            </div>
+                            <button onclick="loadPointsLeaderboard()" class="px-3.5 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-green-800 border border-green-200 text-xs font-semibold">Refresh</button>
+                        </div>
+                        <ol id="points-leaderboard" class="divide-y divide-slate-100">
+                            <li class="py-3 text-sm text-slate-500">Loading leaderboard...</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- =============================================================
+                     VIEW E: BADGES
                 ============================================================== -->
                 <div id="view-badges" class="hidden space-y-6">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900">My Badges</h2>
                         <p class="text-sm text-slate-500 mt-1">Badges are awarded and managed by your teachers.</p>
+                        <p id="badge-progress" class="text-sm font-semibold text-green-800 mt-2">Checking your badges...</p>
                     </div>
                     <div id="learner-badges-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
                 </div>
@@ -724,6 +738,7 @@
 
             renderReadOnlySettings();
             renderLearnerBadges();
+            loadLearnerBadgeData();
             autoJoinAttempted = false;
             loadGradeClasses();
             loadPointsLeaderboard();
@@ -731,10 +746,10 @@
         }
 
         function switchLearnerView(viewName) {
-            const titles = { dashboard: 'Dashboard', lessons: 'Live Lessons', analytics: 'Analytics', badges: 'Badges', settings: 'Profile (Read-Only)' };
+            const titles = { dashboard: 'Dashboard', lessons: 'Live Lessons', analytics: 'Analytics', leaderboard: 'Leaderboard', badges: 'Badges', settings: 'Profile (Read-Only)' };
             document.getElementById('learner-topbar-title').textContent = titles[viewName] || 'Learners Portal';
 
-            ['dashboard', 'lessons', 'analytics', 'badges', 'settings'].forEach(v => {
+            ['dashboard', 'lessons', 'analytics', 'leaderboard', 'badges', 'settings'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
                 const tab = document.getElementById(`tab-${v}`);
                 if (v === viewName) {
@@ -744,20 +759,88 @@
                 }
             });
             if (viewName === 'analytics') loadLearnerAnalytics();
-            if (viewName === 'badges') renderLearnerBadges();
+            if (viewName === 'leaderboard') loadPointsLeaderboard();
+            if (viewName === 'badges') {
+                loadLearnerBadgeData();
+                renderLearnerBadges();
+            }
             if (window.innerWidth < 1024) toggleLearnerSidebar(false);
         }
 
+        function canonicalBadgeId(value) {
+            if (value === null || value === undefined) return null;
+            if (typeof value === 'object') {
+                const candidates = [value.id, value.badge, value.name, value.image, value.badge_id];
+                for (const candidate of candidates) {
+                    const resolved = canonicalBadgeId(candidate);
+                    if (resolved) return resolved;
+                }
+                return null;
+            }
+
+            const key = String(value).trim().toLowerCase().replace(/\\.(png|jpe?g|webp)$/i, '').replace(/[^a-z0-9]/g, '');
+            const aliases = {
+                britishenglish: 'britishenglish',
+                alberteinstien: 'alberteinstien',
+                alberteinstein: 'alberteinstien',
+                einstein: 'alberteinstien',
+                mathmaster: 'mathmaster',
+                mathsmaster: 'mathmaster',
+                technohatcher: 'technohatcher',
+                manofgod: 'manofgod',
+                compassholder: 'compassholder',
+                mwelekezi: 'mwelekezi'
+            };
+            if (aliases[key]) return aliases[key];
+            const match = BADGE_DEFINITIONS.find(badge => {
+                const id = badge.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const name = badge.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const image = badge.image.toLowerCase().replace(/\\.(png|jpe?g|webp)$/i, '').replace(/[^a-z0-9]/g, '');
+                return key === id || key === name || key === image;
+            });
+            return match?.id || null;
+        }
+
         function getLearnerBadgeIds(badges = currentLearner?.badges) {
+            if (typeof badges === 'string') {
+                try {
+                    const parsed = JSON.parse(badges);
+                    badges = Array.isArray(parsed) ? parsed : [badges];
+                } catch (_) {
+                    badges = badges.split(',').map(item => item.trim()).filter(Boolean);
+                }
+            }
             if (!Array.isArray(badges)) return [];
-            return badges.map(badge => String(badge).toLowerCase());
+            return [...new Set(badges.map(canonicalBadgeId).filter(Boolean))];
+        }
+
+        async function loadLearnerBadgeData() {
+            if (!currentLearner?.id) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('learners')
+                    .select('badges')
+                    .eq('id', currentLearner.id)
+                    .maybeSingle();
+                if (error) throw error;
+                if (data) {
+                    currentLearner.badges = data.badges || [];
+                    sessionStorage.setItem('tggs_active_learner', JSON.stringify(currentLearner));
+                    renderLearnerBadges();
+                    renderReadOnlySettings();
+                }
+            } catch (err) {
+                console.warn('Could not refresh learner badges:', err);
+            }
         }
 
         function renderLearnerBadges() {
             const earned = getLearnerBadgeIds();
             const dashboard = document.getElementById('dashboard-badges');
             const grid = document.getElementById('learner-badges-grid');
+            const progress = document.getElementById('badge-progress');
             if (!dashboard || !grid) return;
+            if (progress) progress.textContent = `You have ${earned.length} of ${BADGE_DEFINITIONS.length} badges.`;
 
             dashboard.innerHTML = earned.length
                 ? BADGE_DEFINITIONS.filter(badge => earned.includes(badge.id)).map(badge => `
@@ -920,8 +1003,8 @@
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(learner.name)}</p>
                                 <p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p>
-                                <div class="flex gap-1 mt-1">${(Array.isArray(learner.badges) ? learner.badges : []).slice(0, 5).map(id => {
-                                    const badge = BADGE_DEFINITIONS.find(item => item.id === String(id).toLowerCase());
+                                <div class="flex gap-1 mt-1">${getLearnerBadgeIds(learner.badges).slice(0, 5).map(id => {
+                                    const badge = BADGE_DEFINITIONS.find(item => item.id === id);
                                     return badge ? `<img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-8 h-8 rounded-full object-cover bg-white">` : '';
                                 }).join('')}</div>
                             </div>
