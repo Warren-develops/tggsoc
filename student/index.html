@@ -230,6 +230,12 @@
                         <span>Analytics</span>
                     </button>
 
+                    <button id="tab-badges" onclick="switchLearnerView('badges')"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
+                        <span class="text-base">🏅</span>
+                        <span>Badges</span>
+                    </button>
+
                     <button id="tab-settings" onclick="switchLearnerView('settings')"
                         class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -336,6 +342,17 @@
                             <li class="py-3 text-sm text-slate-500">Loading leaderboard...</li>
                         </ol>
                     </div>
+
+                    <div class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900">My Badges</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Achievements awarded by your teachers</p>
+                            </div>
+                            <button onclick="switchLearnerView('badges')" class="text-xs font-semibold text-green-700 hover:underline">View all</button>
+                        </div>
+                        <div id="dashboard-badges" class="flex flex-wrap gap-3"></div>
+                    </div>
                 </div>
 
                 <!-- =============================================================
@@ -390,7 +407,18 @@
                 </div>
 
                 <!-- =============================================================
-                     VIEW D: READ-ONLY SETTINGS
+                     VIEW D: BADGES
+                ============================================================== -->
+                <div id="view-badges" class="hidden space-y-6">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">My Badges</h2>
+                        <p class="text-sm text-slate-500 mt-1">Badges are awarded and managed by your teachers.</p>
+                    </div>
+                    <div id="learner-badges-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+                </div>
+
+                <!-- =============================================================
+                     VIEW E: READ-ONLY SETTINGS
                 ============================================================== -->
                 <div id="view-settings" class="hidden">
                     <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs max-w-2xl">
@@ -559,6 +587,16 @@
         let analyticsCharts = {};
         let autoJoinAttempted = false;
 
+        const BADGE_DEFINITIONS = [
+            { id: 'britishenglish', name: 'British English', image: 'britishenglish.png', subject: 'English' },
+            { id: 'alberteinstien', name: 'Albert Einstein', image: 'alberteinstien.png', subject: 'Science' },
+            { id: 'mathmaster', name: 'Math Master', image: 'mathmaster.png', subject: 'Mathematics' },
+            { id: 'technohatcher', name: 'Technohatcher', image: 'technohatcher.png', subject: 'Technology' },
+            { id: 'manofgod', name: 'Man of God', image: 'manofgod.png', subject: 'Religious Education' },
+            { id: 'compassholder', name: 'Compass Holder', image: 'compassholder.png', subject: 'Geography' },
+            { id: 'mwelekezi', name: 'Mwelekezi', image: 'mwelekezi.png', subject: 'Leadership' }
+        ];
+
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -682,6 +720,7 @@
             document.getElementById('lobby-grade-num').textContent = currentLearner.grade;
 
             renderReadOnlySettings();
+            renderLearnerBadges();
             autoJoinAttempted = false;
             loadGradeClasses();
             loadPointsLeaderboard();
@@ -689,10 +728,10 @@
         }
 
         function switchLearnerView(viewName) {
-            const titles = { dashboard: 'Dashboard', lessons: 'Live Lessons', analytics: 'Analytics', settings: 'Profile (Read-Only)' };
+            const titles = { dashboard: 'Dashboard', lessons: 'Live Lessons', analytics: 'Analytics', badges: 'Badges', settings: 'Profile (Read-Only)' };
             document.getElementById('learner-topbar-title').textContent = titles[viewName] || 'Learners Portal';
 
-            ['dashboard', 'lessons', 'analytics', 'settings'].forEach(v => {
+            ['dashboard', 'lessons', 'analytics', 'badges', 'settings'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
                 const tab = document.getElementById(`tab-${v}`);
                 if (v === viewName) {
@@ -702,7 +741,43 @@
                 }
             });
             if (viewName === 'analytics') loadLearnerAnalytics();
+            if (viewName === 'badges') renderLearnerBadges();
             if (window.innerWidth < 1024) toggleLearnerSidebar(false);
+        }
+
+        function getLearnerBadgeIds(badges = currentLearner?.badges) {
+            if (!Array.isArray(badges)) return [];
+            return badges.map(badge => String(badge).toLowerCase());
+        }
+
+        function renderLearnerBadges() {
+            const earned = getLearnerBadgeIds();
+            const dashboard = document.getElementById('dashboard-badges');
+            const grid = document.getElementById('learner-badges-grid');
+            if (!dashboard || !grid) return;
+
+            dashboard.innerHTML = earned.length
+                ? BADGE_DEFINITIONS.filter(badge => earned.includes(badge.id)).map(badge => `
+                    <div class="flex items-center gap-2 p-2 rounded-xl bg-amber-50 border border-amber-100" title="${escapeHtml(badge.name)}">
+                        <img src="badges/${badge.image}" alt="${escapeHtml(badge.name)} badge" class="w-10 h-10 object-contain" />
+                        <span class="text-xs font-bold text-slate-800">${escapeHtml(badge.name)}</span>
+                    </div>
+                `).join('')
+                : '<p class="text-sm text-slate-500">No badges yet. Keep learning—your teachers can award badges here.</p>';
+
+            grid.innerHTML = BADGE_DEFINITIONS.map(badge => {
+                const hasBadge = earned.includes(badge.id);
+                return `
+                    <article class="flex items-center gap-4 p-4 rounded-2xl border ${hasBadge ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-white opacity-70'}">
+                        <img src="badges/${badge.image}" alt="${escapeHtml(badge.name)} badge" class="w-16 h-16 object-contain shrink-0" />
+                        <div>
+                            <h3 class="font-bold text-slate-900">${escapeHtml(badge.name)}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(badge.subject)}</p>
+                            <span class="inline-block mt-2 text-[11px] font-semibold ${hasBadge ? 'text-amber-700' : 'text-slate-500'}">${hasBadge ? 'Earned' : 'Not yet earned'}</span>
+                        </div>
+                    </article>
+                `;
+            }).join('');
         }
 
         async function loadLearnerAnalytics() {
@@ -790,7 +865,11 @@
                     <dt class="text-xs font-semibold uppercase text-slate-400">${escapeHtml(label)}</dt>
                     <dd class="text-sm font-bold text-slate-900 mt-1 break-all">${escapeHtml(val)}</dd>
                 </div>
-            `).join('');
+            `).join('') + `
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 sm:col-span-2">
+                    <dt class="text-xs font-semibold uppercase text-slate-400">Badges</dt>
+                    <dd class="mt-2 flex flex-wrap gap-3">${getLearnerBadgeIds().length ? BADGE_DEFINITIONS.filter(badge => getLearnerBadgeIds().includes(badge.id)).map(badge => `<span class="inline-flex items-center gap-1.5 text-xs font-semibold"><img src="badges/${badge.image}" alt="" class="w-8 h-8 object-contain">${escapeHtml(badge.name)}</span>`).join('') : '<span class="text-sm text-slate-500">No badges yet</span>'}</dd>
+                </div>`;
         }
 
         function addLearnerPoints(amount) {
@@ -822,7 +901,7 @@
             try {
                 const { data, error } = await supabaseClient
                     .from('learners')
-                    .select('name, grade, pnts')
+                    .select('name, grade, pnts, badges')
                     .order('pnts', { ascending: false, nullsFirst: false })
                     .limit(10);
                 if (error) throw error;
@@ -838,6 +917,10 @@
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(learner.name)}</p>
                                 <p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p>
+                                <div class="flex gap-1 mt-1">${(Array.isArray(learner.badges) ? learner.badges : []).slice(0, 5).map(id => {
+                                    const badge = BADGE_DEFINITIONS.find(item => item.id === String(id).toLowerCase());
+                                    return badge ? `<img src="badges/${badge.image}" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-6 h-6 object-contain">` : '';
+                                }).join('')}</div>
                             </div>
                         </div>
                         <span class="text-sm font-extrabold text-amber-600 whitespace-nowrap">${Number(learner.pnts) || 0} pts</span>
