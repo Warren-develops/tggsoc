@@ -762,7 +762,7 @@
             dashboard.innerHTML = earned.length
                 ? BADGE_DEFINITIONS.filter(badge => earned.includes(badge.id)).map(badge => `
                     <div class="flex items-center gap-2 p-2 rounded-xl bg-amber-50 border border-amber-100" title="${escapeHtml(badge.name)}">
-                        <img src="badges/${badge.image}" alt="${escapeHtml(badge.name)} badge" class="w-10 h-10 object-contain" />
+                        <img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)} badge" class="w-12 h-12 rounded-full object-cover bg-white" />
                         <span class="text-xs font-bold text-slate-800">${escapeHtml(badge.name)}</span>
                     </div>
                 `).join('')
@@ -772,7 +772,7 @@
                 const hasBadge = earned.includes(badge.id);
                 return `
                     <article class="flex items-center gap-4 p-4 rounded-2xl border ${hasBadge ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-white opacity-70'}">
-                        <img src="badges/${badge.image}" alt="${escapeHtml(badge.name)} badge" class="w-16 h-16 object-contain shrink-0" />
+                        <img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)} badge" class="w-20 h-20 rounded-full object-cover bg-white shrink-0" />
                         <div>
                             <h3 class="font-bold text-slate-900">${escapeHtml(badge.name)}</h3>
                             <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(badge.subject)}</p>
@@ -871,7 +871,7 @@
             `).join('') + `
                 <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 sm:col-span-2">
                     <dt class="text-xs font-semibold uppercase text-slate-400">Badges</dt>
-                    <dd class="mt-2 flex flex-wrap gap-3">${getLearnerBadgeIds().length ? BADGE_DEFINITIONS.filter(badge => getLearnerBadgeIds().includes(badge.id)).map(badge => `<span class="inline-flex items-center gap-1.5 text-xs font-semibold"><img src="badges/${badge.image}" alt="" class="w-8 h-8 object-contain">${escapeHtml(badge.name)}</span>`).join('') : '<span class="text-sm text-slate-500">No badges yet</span>'}</dd>
+                    <dd class="mt-2 flex flex-wrap gap-3">${getLearnerBadgeIds().length ? BADGE_DEFINITIONS.filter(badge => getLearnerBadgeIds().includes(badge.id)).map(badge => `<span class="inline-flex items-center gap-1.5 text-xs font-semibold"><img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="" class="w-10 h-10 rounded-full object-cover bg-white">${escapeHtml(badge.name)}</span>`).join('') : '<span class="text-sm text-slate-500">No badges yet</span>'}</dd>
                 </div>`;
         }
 
@@ -922,7 +922,7 @@
                                 <p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p>
                                 <div class="flex gap-1 mt-1">${(Array.isArray(learner.badges) ? learner.badges : []).slice(0, 5).map(id => {
                                     const badge = BADGE_DEFINITIONS.find(item => item.id === String(id).toLowerCase());
-                                    return badge ? `<img src="badges/${badge.image}" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-6 h-6 object-contain">` : '';
+                                    return badge ? `<img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-8 h-8 rounded-full object-cover bg-white">` : '';
                                 }).join('')}</div>
                             </div>
                         </div>
