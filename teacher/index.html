@@ -118,7 +118,7 @@
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Universal Modal Dialog -->
-    <div id="modal-backdrop" onclick="if(event.target === this) closeModal()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div id="modal-backdrop" onclick="if(event.target === this) closeModal()" class="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
         <div id="modal-card" class="modal-animate bg-white border border-slate-200/80 rounded-3xl shadow-2xl max-w-xl w-full p-6 sm:p-7 max-h-[90vh] overflow-y-auto">
             <!-- Dynamically populated -->
         </div>
@@ -497,6 +497,10 @@
                 class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition">
                 📹 Cam On
             </button>
+            <button onclick="openAwardBadgeModal()"
+                class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-semibold transition">
+                🏅 Award Badge
+            </button>
             <button onclick="endHostedClass()"
                 class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
                 End Class for All
@@ -513,6 +517,26 @@
         );
 
         const ALL_SUBJECTS = ['Maths', 'CAS', 'English', 'Kiswahili', 'CRE', 'Science', 'SST', 'Pre-Tech'];
+        const BADGE_CATALOG = {
+            britishenglish: { name: 'British English', image: 'britishenglish.png', subject: 'English' },
+            alberteinstien: { name: 'Albert Einstein', image: 'alberteinstien.png', subject: 'Science' },
+            mathmaster: { name: 'Math Master', image: 'mathmaster.png', subject: 'Maths' },
+            technohatcher: { name: 'Technohatcher', image: 'technohatcher.png', subject: 'Pre-Tech' },
+            manofgod: { name: 'Man of God', image: 'manofgod.png', subject: 'CRE' },
+            compassholder: { name: 'Compass Holder', image: 'compassholder.png', subject: 'SST' },
+            mwelekezi: { name: 'Mwelekezi', image: 'mwelekezi.png', subject: 'Kiswahili' }
+        };
+        const SUBJECT_BADGES = {
+            english: 'britishenglish',
+            science: 'alberteinstien',
+            maths: 'mathmaster',
+            math: 'mathmaster',
+            'pre-tech': 'technohatcher',
+            cre: 'manofgod',
+            sst: 'compassholder',
+            kiswahili: 'mwelekezi',
+            cas: 'mwelekezi'
+        };
 
         let currentAuthUser = null;
         let currentTeacher = null;
@@ -1488,6 +1512,179 @@
                 const v = document.getElementById(`host-thumb-${person.peerId}`);
                 if (v && person.stream) v.srcObject = person.stream;
             });
+        }
+
+        function getBadgeForSubject(subject) {
+            const key = String(subject || '').trim().toLowerCase();
+            return BADGE_CATALOG[SUBJECT_BADGES[key]] ? SUBJECT_BADGES[key] : 'mwelekezi';
+        }
+
+        function renderBadgePreview() {
+            const select = document.getElementById('award-badge-select');
+            const preview = document.getElementById('award-badge-preview');
+            const name = document.getElementById('award-badge-name');
+            if (!select || !preview || !name) return;
+            const badge = BADGE_CATALOG[select.value];
+            preview.src = `badges/${badge.image}`;
+            preview.alt = badge.name;
+            name.textContent = badge.name;
+        }
+
+        function selectAwardStudents(inRoomOnly) {
+            const roomAdmissionNumbers = new Set(Object.values(hostParticipants)
+                .filter(person => person.role === 'learner' && person.admission_number)
+                .map(person => String(person.admission_number)));
+            document.querySelectorAll('#award-student-list input[name="award-student"]').forEach(input => {
+                input.checked = !inRoomOnly || roomAdmissionNumbers.has(input.value);
+            });
+        }
+
+        async function openAwardBadgeModal() {
+            if (!activeHostedClass) {
+                showToast('Start or open a live class before awarding badges.', 'error');
+                return;
+            }
+
+            const badgeId = getBadgeForSubject(activeHostedClass.subject);
+            const badge = BADGE_CATALOG[badgeId];
+            openModal(`<div class="py-10 text-center text-sm text-slate-500">Loading Grade ${escapeHtml(activeHostedClass.grade)} learners...</div>`);
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('learners')
+                    .select('name, admission_number, grade, badges')
+                    .eq('grade', Number(activeHostedClass.grade))
+                    .order('name', { ascending: true });
+                if (error) throw error;
+
+                const learners = data || [];
+                if (!learners.length) {
+                    openModal(`<div class="flex items-center justify-between mb-4"><h3 class="text-lg font-bold text-slate-900">Award a class badge</h3><button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">&times;</button></div><p class="py-6 text-center text-sm text-slate-500">No learners were found in Grade ${escapeHtml(activeHostedClass.grade)}.</p>`);
+                    return;
+                }
+
+                const roomAdmissionNumbers = new Set(Object.values(hostParticipants)
+                    .filter(person => person.role === 'learner' && person.admission_number)
+                    .map(person => String(person.admission_number)));
+                const sortedLearners = learners.slice().sort((a, b) => {
+                    const inRoomOrder = Number(roomAdmissionNumbers.has(String(b.admission_number))) - Number(roomAdmissionNumbers.has(String(a.admission_number)));
+                    return inRoomOrder || String(a.name || '').localeCompare(String(b.name || ''));
+                });
+                const badgeOptions = Object.entries(BADGE_CATALOG).map(([id, item]) =>
+                    `<option value="${id}" ${id === badgeId ? 'selected' : ''}>${escapeHtml(item.name)}${id === badgeId ? ' — recommended for ' + escapeHtml(activeHostedClass.subject) : ''}</option>`
+                ).join('');
+
+                openModal(`
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Award a class badge</h3>
+                            <p class="text-xs text-slate-500">Grade ${escapeHtml(activeHostedClass.grade)} • ${escapeHtml(activeHostedClass.subject)}${activeHostedClass.topic ? ' • ' + escapeHtml(activeHostedClass.topic) : ''}</p>
+                        </div>
+                        <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">&times;</button>
+                    </div>
+                    <form onsubmit="handleAwardBadge(event)" class="space-y-4">
+                        <div class="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3">
+                            <img id="award-badge-preview" src="badges/${badge.image}" alt="${escapeHtml(badge.name)}" class="w-14 h-14 object-contain" onerror="this.style.display='none'" />
+                            <div class="flex-1 min-w-0">
+                                <label for="award-badge-select" class="block text-[11px] font-bold uppercase tracking-wide text-amber-800">Badge for this class</label>
+                                <select id="award-badge-select" onchange="renderBadgePreview()" class="mt-1 w-full rounded-lg border border-amber-200 bg-white px-2.5 py-2 text-sm font-semibold text-slate-800">${badgeOptions}</select>
+                                <p class="mt-1 text-[11px] text-amber-800">Recommended badge: <span id="award-badge-name" class="font-bold">${escapeHtml(badge.name)}</span></p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Select learners</p>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="selectAwardStudents(true)" class="text-xs font-semibold text-green-700 hover:underline">Select in-class</button>
+                                <button type="button" onclick="selectAwardStudents(false)" class="text-xs font-semibold text-slate-500 hover:underline">Select all</button>
+                            </div>
+                        </div>
+                        <div id="award-student-list" class="max-h-56 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                            ${sortedLearners.map(learner => {
+                                const present = roomAdmissionNumbers.has(String(learner.admission_number));
+                                const alreadyHasBadge = Array.isArray(learner.badges) && learner.badges.includes(badgeId);
+                                return `<label class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 cursor-pointer">
+                                    <input type="checkbox" name="award-student" value="${escapeHtml(learner.admission_number)}" class="w-4 h-4 accent-green-700" />
+                                    <span class="min-w-0 flex-1"><span class="block text-sm font-semibold text-slate-800">${escapeHtml(learner.name || 'Learner')}</span><span class="text-[11px] text-slate-500">${escapeHtml(learner.admission_number || 'No admission number')}</span></span>
+                                    ${present ? '<span class="rounded-full bg-green-100 px-2 py-1 text-[10px] font-bold text-green-800">In class</span>' : ''}
+                                    ${alreadyHasBadge ? '<span class="text-[10px] font-semibold text-amber-700">Already awarded</span>' : ''}
+                                </label>`;
+                            }).join('')}
+                        </div>
+                        <div class="flex justify-end gap-2 pt-1">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Cancel</button>
+                            <button type="submit" id="award-badge-submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold">Award Badge</button>
+                        </div>
+                    </form>
+                `);
+            } catch (err) {
+                openModal(`<div class="flex items-center justify-between mb-4"><h3 class="text-lg font-bold text-slate-900">Award a class badge</h3><button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">&times;</button></div><p class="py-6 text-center text-sm text-red-600">Could not load learners: ${escapeHtml(err.message)}</p>`);
+            }
+        }
+
+        async function handleAwardBadge(event) {
+            event.preventDefault();
+            if (!activeHostedClass) return;
+            const button = document.getElementById('award-badge-submit');
+            const selectedLearners = Array.from(document.querySelectorAll('#award-student-list input[name="award-student"]:checked'));
+            const badgeId = document.getElementById('award-badge-select')?.value;
+            const badge = BADGE_CATALOG[badgeId];
+            if (!selectedLearners.length) {
+                showToast('Select at least one learner to award.', 'error');
+                return;
+            }
+            if (!badge) {
+                showToast('Choose a valid badge.', 'error');
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Awarding...';
+            let awarded = 0;
+            const failures = [];
+
+            for (const checkbox of selectedLearners) {
+                const admissionNumber = checkbox.value;
+                try {
+                    const { data: learner, error: readError } = await supabaseClient
+                        .from('learners')
+                        .select('badges')
+                        .eq('admission_number', admissionNumber)
+                        .eq('grade', Number(activeHostedClass.grade))
+                        .maybeSingle();
+                    if (readError) throw readError;
+                    if (!learner) throw new Error('Learner record not found');
+
+                    const currentBadges = Array.isArray(learner.badges) ? learner.badges : [];
+                    if (currentBadges.includes(badgeId)) {
+                        awarded++;
+                        continue;
+                    }
+                    const { data: updated, error: updateError } = await supabaseClient
+                        .from('learners')
+                        .update({ badges: [...currentBadges, badgeId] })
+                        .eq('admission_number', admissionNumber)
+                        .eq('grade', Number(activeHostedClass.grade))
+                        .select('admission_number')
+                        .maybeSingle();
+                    if (updateError) throw updateError;
+                    if (!updated) throw new Error('Update was not permitted or learner was not found');
+                    awarded++;
+                } catch (err) {
+                    failures.push(`${admissionNumber}: ${err.message}`);
+                }
+            }
+
+            if (failures.length) {
+                showToast(`${badge.name}: updated ${awarded}; failed for ${failures.length}. Check teacher update permissions.`, 'error');
+                console.error('Badge award failures:', failures);
+            } else {
+                closeModal();
+                showToast(`${badge.name} awarded to ${awarded} learner${awarded === 1 ? '' : 's'}.`);
+            }
+            if (button.isConnected) {
+                button.disabled = false;
+                button.textContent = 'Award Badge';
+            }
         }
 
         function renderHostPeopleList() {
