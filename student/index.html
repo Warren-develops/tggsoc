@@ -1005,7 +1005,7 @@
                                 <p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p>
                                 <div class="flex gap-1 mt-1">${getLearnerBadgeIds(learner.badges).slice(0, 5).map(id => {
                                     const badge = BADGE_DEFINITIONS.find(item => item.id === id);
-                                    return badge ? `<img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-48 h-48 rounded-full object-cover bg-white">` : '';
+                                    return badge ? `<img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-24 h-24 rounded-full object-cover bg-white">` : '';
                                 }).join('')}</div>
                             </div>
                         </div>
