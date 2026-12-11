@@ -418,12 +418,15 @@
                 ============================================================== -->
                 <div id="view-dashboard" class="space-y-6">
                     <div class="bg-gradient-to-r from-green-800 to-emerald-700 rounded-3xl p-6 sm:p-7 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-                        <div>
-                            <p class="text-xs uppercase tracking-wider font-semibold text-green-200">Learner Hub</p>
-                            <h2 id="dash-welcome-title" class="text-2xl font-extrabold mt-1">Welcome, Learner</h2>
-                            <p class="text-sm text-green-100 mt-1">
-                                Showing live classes for <strong id="dash-grade-label">Grade 7</strong>. Attendance is logged automatically upon joining.
-                            </p>
+                        <div class="flex items-center gap-4">
+                            <div id="dash-avatar" class="w-16 h-16 rounded-full bg-white/20 border-2 border-white/50 flex items-center justify-center text-4xl shrink-0" aria-label="Your learner avatar"></div>
+                            <div>
+                                <p class="text-xs uppercase tracking-wider font-semibold text-green-200">Learner Hub</p>
+                                <h2 id="dash-welcome-title" class="text-2xl font-extrabold mt-1">Welcome, Learner</h2>
+                                <p class="text-sm text-green-100 mt-1">
+                                    Showing live classes for <strong id="dash-grade-label">Grade 7</strong>. Attendance is logged automatically upon joining.
+                                </p>
+                            </div>
                         </div>
                         <button onclick="switchLearnerView('lessons')"
                             class="px-5 py-2.5 rounded-xl bg-white text-green-800 hover:bg-green-50 font-semibold text-sm shadow-xs transition self-start sm:self-auto">
@@ -557,6 +560,20 @@
                      VIEW E: PERSONALIZATION AND READ-ONLY PROFILE
                 ============================================================== -->
                 <div id="view-settings" class="hidden space-y-6">
+                    <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs">
+                        <div class="text-center border-b border-slate-100 pb-5 mb-5">
+                            <div id="settings-profile-avatar" class="w-28 h-28 mx-auto rounded-full border-4 border-green-100 bg-green-50 flex items-center justify-center text-6xl shadow-sm" role="img" aria-label="Learner avatar"></div>
+                            <h2 id="settings-profile-name" class="text-xl font-extrabold text-slate-900 mt-3">Learner Name</h2>
+                            <p id="settings-profile-grade" class="text-sm font-semibold text-green-700 mt-1">Grade 7</p>
+                            <p id="settings-profile-adm" class="text-xs text-slate-500 mt-1">Admission Number</p>
+                        </div>
+                        <div class="text-center mb-4">
+                            <h3 class="text-lg font-bold text-slate-900">Choose your learner avatar</h3>
+                            <p class="text-sm text-slate-500 mt-1">Your avatar appears on the dashboard and leaderboard, and in class when your camera is off.</p>
+                        </div>
+                        <div id="learner-avatar-options" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3" role="group" aria-label="Choose an avatar"></div>
+                        <p id="learner-avatar-status" class="text-xs text-slate-500 mt-4 text-center" role="status" aria-live="polite"></p>
+                    </section>
                     <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs">
                         <div class="border-b border-slate-100 pb-4 mb-5">
                             <h2 class="text-lg font-bold text-slate-900">Choose your portal style</h2>
@@ -764,6 +781,20 @@
         let learnerIntroStarted = false;
 
         const LEARNER_STYLES = ['default', 'cartoonish', 'techy', 'sports', 'car', 'girly'];
+        const LEARNER_AVATARS = [
+            { id: 1, emoji: '🦊', name: 'Fox', color: 'bg-orange-100' },
+            { id: 2, emoji: '🐼', name: 'Panda', color: 'bg-slate-100' },
+            { id: 3, emoji: '🦁', name: 'Lion', color: 'bg-amber-100' },
+            { id: 4, emoji: '🐸', name: 'Frog', color: 'bg-lime-100' },
+            { id: 5, emoji: '🐱', name: 'Cat', color: 'bg-pink-100' },
+            { id: 6, emoji: '🐻', name: 'Bear', color: 'bg-yellow-100' },
+            { id: 7, emoji: '🧑‍🚀', name: 'Astronaut', color: 'bg-cyan-100' },
+            { id: 8, emoji: '👩‍🎨', name: 'Artist', color: 'bg-fuchsia-100' },
+            { id: 9, emoji: '🧑‍🔬', name: 'Scientist', color: 'bg-blue-100' },
+            { id: 10, emoji: '🧙', name: 'Wizard', color: 'bg-violet-100' },
+            { id: 11, emoji: '🦸', name: 'Superhero', color: 'bg-red-100' },
+            { id: 12, emoji: '🤖', name: 'Robot', color: 'bg-emerald-100' }
+        ];
 
         const BADGE_DEFINITIONS = [
             { id: 'britishenglish', name: 'British English', image: 'britishenglish.png', subject: 'English' },
@@ -900,6 +931,8 @@
             document.getElementById('lobby-grade-num').textContent = currentLearner.grade;
 
             renderReadOnlySettings();
+            renderLearnerAvatarOptions();
+            renderLearnerDashboardAvatar();
             renderLearnerBadges();
             loadLearnerBadgeData();
             autoJoinAttempted = false;
@@ -1103,6 +1136,93 @@
             }
         }
 
+        function getLearnerAvatar(avatarId = currentLearner?.avatar) {
+            const id = Number(avatarId);
+            return LEARNER_AVATARS.find(avatar => avatar.id === id) || LEARNER_AVATARS[0];
+        }
+
+        function avatarMarkup(avatarId, sizeClass = 'w-10 h-10 text-2xl') {
+            const avatar = getLearnerAvatar(avatarId);
+            return `<span class="${sizeClass} ${avatar.color} inline-flex items-center justify-center rounded-full shrink-0" role="img" aria-label="${avatar.name} avatar">${avatar.emoji}</span>`;
+        }
+
+        function renderLearnerDashboardAvatar() {
+            const container = document.getElementById('dash-avatar');
+            if (!container) return;
+            const avatar = getLearnerAvatar();
+            container.textContent = avatar.emoji;
+            container.setAttribute('aria-label', `${avatar.name} learner avatar`);
+        }
+
+        function renderLearnerAvatarOptions() {
+            const container = document.getElementById('learner-avatar-options');
+            if (!container) return;
+            const selectedAvatar = getLearnerAvatar();
+            const selectedId = selectedAvatar.id;
+            const profileAvatar = document.getElementById('settings-profile-avatar');
+            if (profileAvatar) {
+                profileAvatar.textContent = selectedAvatar.emoji;
+                profileAvatar.setAttribute('aria-label', `${selectedAvatar.name} learner avatar`);
+            }
+            const profileName = document.getElementById('settings-profile-name');
+            const profileGrade = document.getElementById('settings-profile-grade');
+            const profileAdm = document.getElementById('settings-profile-adm');
+            if (profileName) profileName.textContent = currentLearner.name;
+            if (profileGrade) profileGrade.textContent = `Grade ${currentLearner.grade}`;
+            if (profileAdm) profileAdm.textContent = currentLearner.admission_number;
+            container.innerHTML = LEARNER_AVATARS.map(avatar => `
+                <button type="button" onclick="saveLearnerAvatar(${avatar.id})" aria-label="Choose ${avatar.name} avatar" aria-pressed="${avatar.id === selectedId}"
+                    class="learner-avatar-option p-3 rounded-2xl border-2 ${avatar.id === selectedId ? 'border-green-600 ring-2 ring-green-200' : 'border-slate-200 hover:border-green-400'} transition flex flex-col items-center gap-1">
+                    <span class="w-14 h-14 ${avatar.color} rounded-full flex items-center justify-center text-4xl" aria-hidden="true">${avatar.emoji}</span>
+                    <span class="text-xs font-semibold text-slate-700">${avatar.id}. ${avatar.name}</span>
+                </button>
+            `).join('');
+            const status = document.getElementById('learner-avatar-status');
+            if (status) status.textContent = `Selected avatar ${selectedId}: ${getLearnerAvatar(selectedId).name}.`;
+        }
+
+        async function saveLearnerAvatar(avatarId) {
+            const avatar = LEARNER_AVATARS.find(item => item.id === Number(avatarId));
+            if (!currentLearner?.id || !avatar) return;
+            const status = document.getElementById('learner-avatar-status');
+            const buttons = document.querySelectorAll('.learner-avatar-option');
+            buttons.forEach(button => { button.disabled = true; });
+            if (status) status.textContent = 'Saving your avatar...';
+
+            try {
+                const { error } = await supabaseClient
+                    .from('learners')
+                    .update({ avatar: avatar.id })
+                    .eq('id', currentLearner.id);
+                if (error) throw error;
+
+                currentLearner.avatar = avatar.id;
+                sessionStorage.setItem('tggs_active_learner', JSON.stringify(currentLearner));
+                renderLearnerAvatarOptions();
+                renderLearnerDashboardAvatar();
+                if (participantsMap[peerInstance?.id]) {
+                    participantsMap[peerInstance.id].avatar = avatar.id;
+                    renderClassroomStage();
+                    renderPeopleAttendingList();
+                    if (realtimeChannel) {
+                        await realtimeChannel.track({
+                            role: 'learner', name: currentLearner.name,
+                            admission_number: currentLearner.admission_number,
+                            grade: currentLearner.grade, peerId: peerInstance.id,
+                            avatar: avatar.id, cameraEnabled: camEnabled, handRaised
+                        });
+                    }
+                }
+                showToast(`Avatar changed to ${avatar.name}.`);
+            } catch (err) {
+                console.error('Could not save learner avatar:', err);
+                if (status) status.textContent = 'Could not save your avatar. Please try again later.';
+                showToast('Avatar could not be saved. Check the learners.avatar column and update permissions.', 'error');
+            } finally {
+                document.querySelectorAll('.learner-avatar-option').forEach(button => { button.disabled = false; });
+            }
+        }
+
         function applyLearnerStyle(style) {
             const allowedStyles = LEARNER_STYLES;
             const selectedStyle = allowedStyles.includes(style) ? style : 'default';
@@ -1246,7 +1366,7 @@
             try {
                 const { data, error } = await supabaseClient
                     .from('learners')
-                    .select('name, grade, pnts, badges')
+                    .select('name, grade, pnts, badges, avatar')
                     .order('pnts', { ascending: false, nullsFirst: false })
                     .limit(10);
                 if (error) throw error;
@@ -1258,7 +1378,10 @@
                 list.innerHTML = data.map((learner, index) => `
                     <li class="flex items-center justify-between gap-3 py-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-7 h-7 rounded-full ${index === 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'} flex items-center justify-center text-xs font-extrabold shrink-0">${index + 1}</span>
+                            <div class="flex flex-col items-center gap-0.5 shrink-0">
+                                ${avatarMarkup(learner.avatar, 'w-10 h-10 text-2xl')}
+                                <span class="text-[10px] font-extrabold text-slate-500">#${index + 1}</span>
+                            </div>
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(learner.name)}</p>
                                 <p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p>
@@ -1428,6 +1551,8 @@
                 admission_number: currentLearner.admission_number,
                 stream: localStream,
                 isLocal: true,
+                avatar: currentLearner.avatar || 1,
+                cameraEnabled: camEnabled,
                 handRaised: false
             };
             // Placeholder teacher tile until teacher stream connects so teacher always holds main spotlight
@@ -1532,9 +1657,11 @@
                             role: 'learner',
                             name: currentLearner.name,
                             admission_number: currentLearner.admission_number,
-                            grade: currentLearner.grade,
-                            peerId,
-                            handRaised: false
+                                                grade: currentLearner.grade,
+                    peerId,
+                    avatar: currentLearner.avatar || 1,
+                    cameraEnabled: camEnabled,
+                    handRaised: false
                         });
                         realtimeChannel.send({
                             type: 'broadcast',
@@ -1575,14 +1702,12 @@
 
             // Render Main Spotlight (Teacher takes most screen space)
             spotlightEl.innerHTML = `
-                <video id="spotlight-video" autoplay playsinline ${spotlightPerson.isLocal ? 'muted' : ''}></video>
-                ${!spotlightPerson.stream ? `
+                <video id="spotlight-video" autoplay playsinline ${spotlightPerson.isLocal ? 'muted' : ''} class="${spotlightPerson.cameraEnabled === false ? 'invisible' : ''}"></video>
+                ${!spotlightPerson.stream || spotlightPerson.cameraEnabled === false ? `
                     <div class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-green-950 to-slate-950 text-center p-4">
-                        <div class="w-20 h-20 rounded-full bg-green-700/40 border-2 border-green-500 flex items-center justify-center text-3xl font-extrabold text-green-200">
-                            ${escapeHtml((spotlightPerson.name || 'T').charAt(0).toUpperCase())}
-                        </div>
+                        ${spotlightPerson.role === 'learner' ? avatarMarkup(spotlightPerson.avatar, 'w-24 h-24 text-6xl') : `<div class="w-20 h-20 rounded-full bg-green-700/40 border-2 border-green-500 flex items-center justify-center text-3xl font-extrabold text-green-200">${escapeHtml((spotlightPerson.name || 'T').charAt(0).toUpperCase())}</div>`}
                         <p class="mt-3 font-bold text-base sm:text-lg text-white">${escapeHtml(spotlightPerson.name)}</p>
-                        <p class="text-xs text-green-300 mt-1">${spotlightPerson.role === 'teacher' ? 'Instructor Main Stage' : 'Audio / Screen Feed'}</p>
+                        <p class="text-xs text-green-300 mt-1">${spotlightPerson.cameraEnabled === false ? 'Camera off' : spotlightPerson.role === 'teacher' ? 'Instructor Main Stage' : 'Audio / Screen Feed'}</p>
                     </div>
                 ` : ''}
                 <div class="absolute top-3 left-3 flex items-center gap-2">
@@ -1605,10 +1730,10 @@
             // Render Secondary Strip with Pin Button on every tile
             stripEl.innerHTML = secondaryPeople.map(person => `
                 <div class="thumb-tile group">
-                    <video id="thumb-vid-${escapeHtml(person.peerId)}" autoplay playsinline ${person.isLocal ? 'muted' : ''}></video>
-                    ${!person.stream ? `
-                        <div class="absolute inset-0 flex items-center justify-center bg-slate-900 text-green-300 font-bold text-lg">
-                            ${escapeHtml((person.name || 'L').charAt(0).toUpperCase())}
+                    <video id="thumb-vid-${escapeHtml(person.peerId)}" autoplay playsinline ${person.isLocal ? 'muted' : ''} class="${person.cameraEnabled === false ? 'invisible' : ''}"></video>
+                    ${!person.stream || person.cameraEnabled === false ? `
+                        <div class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 text-green-300 font-bold text-lg">
+                            ${person.role === 'learner' ? avatarMarkup(person.avatar, 'w-16 h-16 text-4xl') : escapeHtml((person.name || 'L').charAt(0).toUpperCase())}
                         </div>
                     ` : ''}
                     <button onclick="pinParticipant('${escapeHtml(person.peerId)}')"
@@ -1732,6 +1857,18 @@
             if (!localStream) return;
             camEnabled = !camEnabled;
             localStream.getVideoTracks().forEach(t => (t.enabled = camEnabled));
+            if (peerInstance && participantsMap[peerInstance.id]) {
+                participantsMap[peerInstance.id].cameraEnabled = camEnabled;
+                if (realtimeChannel) {
+                    realtimeChannel.track({
+                        role: 'learner', name: currentLearner.name,
+                        admission_number: currentLearner.admission_number,
+                        grade: currentLearner.grade, peerId: peerInstance.id,
+                        avatar: currentLearner.avatar || 1, cameraEnabled: camEnabled, handRaised
+                    });
+                }
+                renderClassroomStage();
+            }
             document.getElementById('btn-toggle-cam').textContent = camEnabled ? '📹 Cam On' : '📷 Cam Off';
         }
 
@@ -1750,6 +1887,8 @@
                     admission_number: currentLearner.admission_number,
                     grade: currentLearner.grade,
                     peerId: peerInstance.id,
+                    avatar: currentLearner.avatar || 1,
+                    cameraEnabled: camEnabled,
                     handRaised
                 });
             }
