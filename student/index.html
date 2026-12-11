@@ -285,7 +285,7 @@
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
                             <p class="text-xs font-semibold uppercase text-slate-400">Assigned Grade</p>
                             <p id="dash-stat-grade" class="text-2xl font-extrabold text-slate-900 mt-1.5">Grade 7</p>
@@ -298,6 +298,10 @@
                             <p class="text-xs font-semibold uppercase text-slate-400">Status</p>
                             <p id="dash-stat-status" class="text-lg font-bold text-emerald-700 mt-2">Active</p>
                         </div>
+                        <div class="bg-white border border-amber-200 rounded-2xl p-5 shadow-2xs">
+                            <p class="text-xs font-semibold uppercase text-amber-700">My Points</p>
+                            <p id="dash-stat-points" class="text-2xl font-extrabold text-amber-600 mt-1.5">0</p>
+                        </div>
                     </div>
 
                     <div class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
@@ -308,6 +312,19 @@
                         <div id="dashboard-live-classes" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <p class="text-sm text-slate-500 col-span-full py-4">Checking live lessons...</p>
                         </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900">Points Leaderboard</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Learners with the most points</p>
+                            </div>
+                            <button onclick="loadPointsLeaderboard()" class="text-xs font-semibold text-green-700 hover:underline">Refresh</button>
+                        </div>
+                        <ol id="points-leaderboard" class="divide-y divide-slate-100">
+                            <li class="py-3 text-sm text-slate-500">Loading leaderboard...</li>
+                        </ol>
                     </div>
                 </div>
 
@@ -497,6 +514,7 @@
         let handRaised = false;
         let classTimerInterval = null;
         let secondsElapsed = 0;
+        let pointsUpdateQueue = Promise.resolve();
 
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
@@ -617,10 +635,12 @@
             document.getElementById('dash-grade-label').textContent = `Grade ${currentLearner.grade}`;
             document.getElementById('dash-stat-grade').textContent = `Grade ${currentLearner.grade}`;
             document.getElementById('dash-stat-status').textContent = currentLearner.is_banned ? 'Restricted' : 'Active';
+            document.getElementById('dash-stat-points').textContent = Number(currentLearner.pnts) || 0;
             document.getElementById('lobby-grade-num').textContent = currentLearner.grade;
 
             renderReadOnlySettings();
             loadGradeClasses();
+            loadPointsLeaderboard();
             subscribeToGradeClasses();
         }
 
@@ -656,6 +676,62 @@
                     <dd class="text-sm font-bold text-slate-900 mt-1 break-all">${escapeHtml(val)}</dd>
                 </div>
             `).join('');
+        }
+
+        function addLearnerPoints(amount) {
+            if (!currentLearner?.id) return Promise.resolve();
+            pointsUpdateQueue = pointsUpdateQueue.then(async () => {
+                const updatedPoints = (Number(currentLearner.pnts) || 0) + amount;
+                const { data, error } = await supabaseClient
+                    .from('learners')
+                    .update({ pnts: updatedPoints })
+                    .eq('id', currentLearner.id)
+                    .select('pnts')
+                    .single();
+
+                if (error) throw error;
+                currentLearner.pnts = Number(data.pnts) || 0;
+                sessionStorage.setItem('tggs_active_learner', JSON.stringify(currentLearner));
+                document.getElementById('dash-stat-points').textContent = currentLearner.pnts;
+                loadPointsLeaderboard();
+            }).catch(err => {
+                console.error('Could not update learner points:', err);
+                showToast('Points could not be saved. Check the pnts column and table update permissions.', 'error');
+            });
+            return pointsUpdateQueue;
+        }
+
+        async function loadPointsLeaderboard() {
+            const list = document.getElementById('points-leaderboard');
+            if (!list) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('learners')
+                    .select('name, grade, pnts')
+                    .order('pnts', { ascending: false, nullsFirst: false })
+                    .limit(10);
+                if (error) throw error;
+
+                if (!data?.length) {
+                    list.innerHTML = '<li class="py-3 text-sm text-slate-500">No learner points to display yet.</li>';
+                    return;
+                }
+                list.innerHTML = data.map((learner, index) => `
+                    <li class="flex items-center justify-between gap-3 py-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-7 h-7 rounded-full ${index === 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'} flex items-center justify-center text-xs font-extrabold shrink-0">${index + 1}</span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(learner.name)}</p>
+                                <p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p>
+                            </div>
+                        </div>
+                        <span class="text-sm font-extrabold text-amber-600 whitespace-nowrap">${Number(learner.pnts) || 0} pts</span>
+                    </li>
+                `).join('');
+            } catch (err) {
+                console.error('Could not load points leaderboard:', err);
+                list.innerHTML = '<li class="py-3 text-sm text-slate-500">Leaderboard unavailable. Check the pnts column and read permissions.</li>';
+            }
         }
 
         async function loadGradeClasses() {
@@ -754,6 +830,7 @@
             activeClass = targetClass;
             pinnedPeerId = null;
             participantsMap = {};
+            addLearnerPoints(100);
 
             const stageEl = document.getElementById('learner-classroom-stage');
             stageEl.classList.remove('hidden');
@@ -893,7 +970,8 @@
                 })
                 .on('broadcast', { event: 'ban-student' }, ({ payload }) => {
                     if (payload.admission_number === currentLearner.admission_number) {
-                        showToast('Removed from class by teacher.', 'error');
+                        addLearnerPoints(-80);
+                        showToast('Removed from class by teacher. 80 points deducted.', 'error');
                         leaveLearnerClassroom(true);
                     }
                 })
@@ -1112,6 +1190,7 @@
 
         async function toggleRaiseHand() {
             handRaised = !handRaised;
+            if (handRaised) addLearnerPoints(60);
             const btn = document.getElementById('btn-raise-hand');
             btn.className = handRaised
                 ? 'w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 text-lg flex items-center justify-center shadow transition'
