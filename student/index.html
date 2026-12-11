@@ -12,6 +12,9 @@
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <!-- Intro.js for the first-time learner walkthrough -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intro.js@7.2.0/minified/introjs.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/intro.js@7.2.0/minified/intro.min.js"></script>
     <!-- Google Font: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -105,6 +108,122 @@
             animation: floatReaction 2.3s ease-out forwards;
             pointer-events: none;
             z-index: 40;
+        }
+
+        /* Learner-selected portal themes */
+        body[data-learner-style="cartoonish"] {
+            font-family: 'Trebuchet MS', 'Comic Sans MS', sans-serif;
+            background: linear-gradient(135deg, #fff7ed, #fef3c7 48%, #fce7f3);
+        }
+        body[data-learner-style="cartoonish"] #learner-portal-section .bg-white {
+            background: linear-gradient(145deg, #fff 0%, #fffaf0 100%);
+        }
+        body[data-learner-style="cartoonish"] #learner-portal-section .rounded-2xl,
+        body[data-learner-style="cartoonish"] #learner-portal-section .rounded-3xl {
+            border-radius: 1.5rem;
+            border-width: 2px;
+            border-color: #f9a8d4;
+            box-shadow: 0 5px 0 rgba(249, 168, 212, .28);
+        }
+        body[data-learner-style="cartoonish"] #learner-portal-section .bg-green-700 {
+            background-image: linear-gradient(135deg, #f97316, #ec4899);
+        }
+        body[data-learner-style="cartoonish"] #learner-portal-section .from-green-800 {
+            --tw-gradient-from: #f97316 var(--tw-gradient-from-position);
+            --tw-gradient-to: rgb(249 115 22 / 0) var(--tw-gradient-to-position);
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+        }
+        body[data-learner-style="cartoonish"] #learner-portal-section .to-emerald-700 {
+            --tw-gradient-to: #ec4899 var(--tw-gradient-to-position);
+        }
+        body[data-learner-style="techy"] {
+            font-family: 'Courier New', monospace;
+            color: #d1fae5;
+            background: radial-gradient(ellipse at top, #123342 0%, #071521 55%, #020617 100%);
+        }
+        body[data-learner-style="techy"] #learner-portal-section {
+            background: linear-gradient(145deg, #071521, #0b1d2a 60%, #0f172a);
+        }
+        body[data-learner-style="techy"] #learner-portal-section .bg-white {
+            background: linear-gradient(145deg, #102838, #0b1b28);
+            color: #d1fae5;
+            border-color: #155e75;
+        }
+        body[data-learner-style="techy"] #learner-portal-section .text-slate-900,
+        body[data-learner-style="techy"] #learner-portal-section .text-slate-800 {
+            color: #ecfeff;
+        }
+        body[data-learner-style="techy"] #learner-portal-section .text-slate-600,
+        body[data-learner-style="techy"] #learner-portal-section .text-slate-500 {
+            color: #a5c7d4;
+        }
+        body[data-learner-style="techy"] #learner-portal-section .bg-green-700 {
+            background-image: linear-gradient(135deg, #0891b2, #059669);
+        }
+        body[data-learner-style="techy"] #learner-portal-section .from-green-800 {
+            --tw-gradient-from: #0e7490 var(--tw-gradient-from-position);
+            --tw-gradient-to: rgb(14 116 144 / 0) var(--tw-gradient-to-position);
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+        }
+        body[data-learner-style="techy"] #learner-portal-section .to-emerald-700 {
+            --tw-gradient-to: #047857 var(--tw-gradient-to-position);
+        }
+        body[data-learner-style="sports"] {
+            font-family: 'Arial Narrow', 'Trebuchet MS', sans-serif;
+            background: repeating-linear-gradient(135deg, #f0fdf4 0, #f0fdf4 24px, #dcfce7 25px, #dcfce7 48px);
+        }
+        body[data-learner-style="sports"] #learner-portal-section {
+            background: linear-gradient(145deg, #f0fdf4, #bbf7d0 55%, #ecfccb);
+        }
+        body[data-learner-style="sports"] #learner-portal-section .bg-white {
+            background: linear-gradient(145deg, #ffffff, #f0fdf4);
+            border-color: #86efac;
+        }
+        body[data-learner-style="sports"] #learner-portal-section .rounded-2xl,
+        body[data-learner-style="sports"] #learner-portal-section .rounded-3xl {
+            border-radius: 1rem;
+            box-shadow: 0 4px 0 rgba(22, 101, 52, .13);
+        }
+        body[data-learner-style="sports"] #learner-portal-section .bg-green-700 {
+            background-image: linear-gradient(135deg, #166534, #65a30d);
+        }
+        body[data-learner-style="car"] {
+            font-family: 'Arial', 'Inter', sans-serif;
+            background: linear-gradient(145deg, #e2e8f0, #cbd5e1 48%, #f8fafc);
+        }
+        body[data-learner-style="car"] #learner-portal-section {
+            background: linear-gradient(145deg, #cbd5e1, #f1f5f9 58%, #94a3b8);
+        }
+        body[data-learner-style="car"] #learner-portal-section .bg-white {
+            background: linear-gradient(145deg, #fff, #f1f5f9);
+            border-color: #94a3b8;
+            box-shadow: 0 5px 18px rgba(15, 23, 42, .12);
+        }
+        body[data-learner-style="car"] #learner-portal-section .rounded-2xl,
+        body[data-learner-style="car"] #learner-portal-section .rounded-3xl {
+            border-radius: .75rem;
+        }
+        body[data-learner-style="car"] #learner-portal-section .bg-green-700 {
+            background-image: linear-gradient(135deg, #1e293b, #dc2626);
+        }
+        body[data-learner-style="girly"] {
+            font-family: 'Georgia', 'Trebuchet MS', serif;
+            background: linear-gradient(140deg, #fff1f2, #fce7f3 48%, #f5f3ff);
+        }
+        body[data-learner-style="girly"] #learner-portal-section {
+            background: linear-gradient(145deg, #fff1f2, #fce7f3 55%, #f5f3ff);
+        }
+        body[data-learner-style="girly"] #learner-portal-section .bg-white {
+            background: linear-gradient(145deg, #fff, #fff7fb);
+            border-color: #f9a8d4;
+        }
+        body[data-learner-style="girly"] #learner-portal-section .rounded-2xl,
+        body[data-learner-style="girly"] #learner-portal-section .rounded-3xl {
+            border-radius: 1.75rem;
+            box-shadow: 0 5px 16px rgba(219, 39, 119, .1);
+        }
+        body[data-learner-style="girly"] #learner-portal-section .bg-green-700 {
+            background-image: linear-gradient(135deg, #db2777, #a855f7);
         }
     </style>
 </head>
@@ -435,9 +554,48 @@
                 </div>
 
                 <!-- =============================================================
-                     VIEW E: READ-ONLY SETTINGS
+                     VIEW E: PERSONALIZATION AND READ-ONLY PROFILE
                 ============================================================== -->
-                <div id="view-settings" class="hidden">
+                <div id="view-settings" class="hidden space-y-6">
+                    <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs">
+                        <div class="border-b border-slate-100 pb-4 mb-5">
+                            <h2 class="text-lg font-bold text-slate-900">Choose your portal style</h2>
+                            <p class="text-sm text-slate-500 mt-1">Pick a look you like. Your choice is saved to your learner profile.</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <button type="button" id="learner-style-default" onclick="saveLearnerStyle('default')" class="learner-style-option text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-green-500 transition">
+                                <span class="text-3xl" aria-hidden="true">🌿</span>
+                                <span class="block font-bold text-slate-900 mt-2">Default</span>
+                                <span class="block text-xs text-slate-500 mt-1">A calm, classic green school theme.</span>
+                            </button>
+                            <button type="button" id="learner-style-cartoonish" onclick="saveLearnerStyle('cartoonish')" class="learner-style-option text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-pink-400 transition">
+                                <span class="text-3xl" aria-hidden="true">🎨</span>
+                                <span class="block font-bold text-slate-900 mt-2">Cartoonish</span>
+                                <span class="block text-xs text-slate-500 mt-1">Playful colors, soft shapes, and fun gradients.</span>
+                            </button>
+                            <button type="button" id="learner-style-techy" onclick="saveLearnerStyle('techy')" class="learner-style-option text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-cyan-500 transition">
+                                <span class="text-3xl" aria-hidden="true">🤖</span>
+                                <span class="block font-bold text-slate-900 mt-2">Techy</span>
+                                <span class="block text-xs text-slate-500 mt-1">A dark, futuristic look with cool neon accents.</span>
+                            </button>
+                            <button type="button" id="learner-style-sports" onclick="saveLearnerStyle('sports')" class="learner-style-option text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-lime-500 transition">
+                                <span class="text-3xl" aria-hidden="true">⚽</span>
+                                <span class="block font-bold text-slate-900 mt-2">Sports</span>
+                                <span class="block text-xs text-slate-500 mt-1">Fresh field greens, bold type, and an energetic look.</span>
+                            </button>
+                            <button type="button" id="learner-style-car" onclick="saveLearnerStyle('car')" class="learner-style-option text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-red-500 transition">
+                                <span class="text-3xl" aria-hidden="true">🏎️</span>
+                                <span class="block font-bold text-slate-900 mt-2">Car</span>
+                                <span class="block text-xs text-slate-500 mt-1">Sleek metallic tones with a racing-red accent.</span>
+                            </button>
+                            <button type="button" id="learner-style-girly" onclick="saveLearnerStyle('girly')" class="learner-style-option text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-pink-500 transition">
+                                <span class="text-3xl" aria-hidden="true">🌸</span>
+                                <span class="block font-bold text-slate-900 mt-2">Girly</span>
+                                <span class="block text-xs text-slate-500 mt-1">Soft pinks, lilacs, and elegant rounded details.</span>
+                            </button>
+                        </div>
+                        <p id="learner-style-status" class="text-xs text-slate-500 mt-4" role="status" aria-live="polite"></p>
+                    </section>
                     <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs max-w-2xl">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
                             <div>
@@ -603,6 +761,9 @@
         let pointsUpdateQueue = Promise.resolve();
         let analyticsCharts = {};
         let autoJoinAttempted = false;
+        let learnerIntroStarted = false;
+
+        const LEARNER_STYLES = ['default', 'cartoonish', 'techy', 'sports', 'car', 'girly'];
 
         const BADGE_DEFINITIONS = [
             { id: 'britishenglish', name: 'British English', image: 'britishenglish.png', subject: 'English' },
@@ -723,6 +884,8 @@
         function activateLearnerSession() {
             document.getElementById('learner-login-section').classList.add('hidden');
             document.getElementById('learner-portal-section').classList.remove('hidden');
+            applyLearnerStyle(currentLearner.style);
+            renderLearnerStyleOptions();
 
             document.getElementById('sidebar-learner-name').textContent = currentLearner.name;
             document.getElementById('sidebar-learner-grade').textContent = currentLearner.grade;
@@ -740,6 +903,10 @@
             renderLearnerBadges();
             loadLearnerBadgeData();
             autoJoinAttempted = false;
+            learnerIntroStarted = false;
+            if (currentLearner.visited !== true) {
+                setTimeout(startLearnerIntro, 600);
+            }
             loadGradeClasses();
             loadPointsLeaderboard();
             subscribeToGradeClasses();
@@ -933,6 +1100,98 @@
             } catch (err) {
                 console.error('Could not load learner analytics:', err);
                 message.textContent = 'Analytics are unavailable. Check class_attendance read permissions and its created_at column.';
+            }
+        }
+
+        function applyLearnerStyle(style) {
+            const allowedStyles = LEARNER_STYLES;
+            const selectedStyle = allowedStyles.includes(style) ? style : 'default';
+            document.body.dataset.learnerStyle = selectedStyle;
+        }
+
+        function renderLearnerStyleOptions() {
+            const selectedStyle = LEARNER_STYLES.includes(currentLearner?.style)
+                ? currentLearner.style
+                : 'default';
+            LEARNER_STYLES.forEach(style => {
+                const option = document.getElementById(`learner-style-${style}`);
+                if (!option) return;
+                option.setAttribute('aria-pressed', String(style === selectedStyle));
+                option.classList.toggle('ring-2', style === selectedStyle);
+                option.classList.toggle('ring-green-500', style === selectedStyle);
+            });
+            const status = document.getElementById('learner-style-status');
+            if (status) status.textContent = `Current style: ${selectedStyle.charAt(0).toUpperCase()}${selectedStyle.slice(1)}.`;
+        }
+
+        function startLearnerIntro() {
+            if (learnerIntroStarted || currentLearner?.visited === true || !currentLearner?.id) return;
+            if (typeof window.introJs !== 'function') {
+                showToast('The welcome guide could not load. Please check your connection.', 'info');
+                return;
+            }
+
+            learnerIntroStarted = true;
+            switchLearnerView('settings');
+            const intro = window.introJs();
+            const finishIntro = async () => {
+                if (currentLearner?.visited === true) return;
+                try {
+                    const { error } = await supabaseClient
+                        .from('learners')
+                        .update({ visited: true })
+                        .eq('id', currentLearner.id);
+                    if (error) throw error;
+                    currentLearner.visited = true;
+                    sessionStorage.setItem('tggs_active_learner', JSON.stringify(currentLearner));
+                    switchLearnerView('dashboard');
+                } catch (err) {
+                    console.error('Could not save learner intro status:', err);
+                    learnerIntroStarted = false;
+                    showToast('Your welcome guide status could not be saved. It may appear again next time.', 'error');
+                }
+            };
+
+            intro.setOptions({
+                showProgress: true,
+                showBullets: false,
+                exitOnOverlayClick: false,
+                steps: [
+                    { element: document.getElementById('learner-topbar'), intro: 'Welcome to your Learners Portal! Use the menu to explore your classes, progress, badges, and profile.' },
+                    { element: document.getElementById('learner-style-default'), intro: 'Choose a portal style you like. Your selection is saved to your learner profile and remembered next time.' },
+                    { element: document.getElementById('readonly-profile-fields'), intro: 'Your school profile is read-only. Your parent or guardian and school manage these details.' }
+                ]
+            });
+            intro.oncomplete(finishIntro);
+            intro.onexit(finishIntro);
+            intro.start();
+        }
+
+        async function saveLearnerStyle(style) {
+            if (!currentLearner?.id || !LEARNER_STYLES.includes(style)) return;
+            const status = document.getElementById('learner-style-status');
+            const options = ['default', 'cartoonish', 'techy'].map(name => document.getElementById(`learner-style-${name}`));
+            options.forEach(option => { if (option) option.disabled = true; });
+            if (status) status.textContent = 'Saving your style...';
+
+            try {
+                const { error } = await supabaseClient
+                    .from('learners')
+                    .update({ style })
+                    .eq('id', currentLearner.id);
+                if (error) throw error;
+
+                currentLearner.style = style;
+                sessionStorage.setItem('tggs_active_learner', JSON.stringify(currentLearner));
+                applyLearnerStyle(style);
+                renderLearnerStyleOptions();
+                showToast(`Portal style changed to ${style}.`);
+            } catch (err) {
+                console.error('Could not save learner style:', err);
+                if (status) status.textContent = 'Could not save your style. Please try again later.';
+                showToast('Style could not be saved. Check the learners.style column and update permissions.', 'error');
+            } finally {
+                options.forEach(option => { if (option) option.disabled = false; });
             }
         }
 
