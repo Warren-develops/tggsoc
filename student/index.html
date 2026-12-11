@@ -10,6 +10,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- PeerJS CDN -->
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <!-- Google Font: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -220,6 +222,14 @@
                         <span>Live Lessons</span>
                     </button>
 
+                    <button id="tab-analytics" onclick="switchLearnerView('analytics')"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 16v-4m4 4V8m4 8v-6" />
+                        </svg>
+                        <span>Analytics</span>
+                    </button>
+
                     <button id="tab-settings" onclick="switchLearnerView('settings')"
                         class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -349,7 +359,38 @@
                 </div>
 
                 <!-- =============================================================
-                     VIEW C: READ-ONLY SETTINGS
+                     VIEW C: LEARNER ANALYTICS
+                ============================================================== -->
+                <div id="view-analytics" class="hidden space-y-6">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900">Learning Analytics</h2>
+                            <p class="text-sm text-slate-500 mt-1">A snapshot of your class attendance and progress.</p>
+                        </div>
+                        <button onclick="loadLearnerAnalytics()" class="px-3.5 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-green-800 border border-green-200 text-xs font-semibold">Refresh</button>
+                    </div>
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                        <div class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-2xs">
+                            <h3 class="font-bold text-slate-900">Classes attended by subject</h3>
+                            <p class="text-xs text-slate-500 mt-1 mb-4">Number of recorded class sessions per subject.</p>
+                            <div class="h-64"><canvas id="analytics-subject-chart" aria-label="Bar chart of classes attended by subject"></canvas></div>
+                        </div>
+                        <div class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-2xs">
+                            <h3 class="font-bold text-slate-900">Attendance status</h3>
+                            <p class="text-xs text-slate-500 mt-1 mb-4">Breakdown of your attendance records.</p>
+                            <div class="h-64 flex justify-center"><canvas id="analytics-status-chart" aria-label="Pie chart of attendance status"></canvas></div>
+                        </div>
+                        <div class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-2xs xl:col-span-2">
+                            <h3 class="font-bold text-slate-900">Recent class attendance</h3>
+                            <p class="text-xs text-slate-500 mt-1 mb-4">Your recorded sessions over the last seven days.</p>
+                            <div class="h-64"><canvas id="analytics-trend-chart" aria-label="Line chart of recent class attendance"></canvas></div>
+                        </div>
+                    </div>
+                    <p id="analytics-message" class="text-xs text-slate-500"></p>
+                </div>
+
+                <!-- =============================================================
+                     VIEW D: READ-ONLY SETTINGS
                 ============================================================== -->
                 <div id="view-settings" class="hidden">
                     <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs max-w-2xl">
@@ -515,6 +556,8 @@
         let classTimerInterval = null;
         let secondsElapsed = 0;
         let pointsUpdateQueue = Promise.resolve();
+        let analyticsCharts = {};
+        let autoJoinAttempted = false;
 
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
@@ -639,16 +682,17 @@
             document.getElementById('lobby-grade-num').textContent = currentLearner.grade;
 
             renderReadOnlySettings();
+            autoJoinAttempted = false;
             loadGradeClasses();
             loadPointsLeaderboard();
             subscribeToGradeClasses();
         }
 
         function switchLearnerView(viewName) {
-            const titles = { dashboard: 'Dashboard', lessons: 'Live Lessons', settings: 'Profile (Read-Only)' };
+            const titles = { dashboard: 'Dashboard', lessons: 'Live Lessons', analytics: 'Analytics', settings: 'Profile (Read-Only)' };
             document.getElementById('learner-topbar-title').textContent = titles[viewName] || 'Learners Portal';
 
-            ['dashboard', 'lessons', 'settings'].forEach(v => {
+            ['dashboard', 'lessons', 'analytics', 'settings'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
                 const tab = document.getElementById(`tab-${v}`);
                 if (v === viewName) {
@@ -657,7 +701,78 @@
                     tab.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition';
                 }
             });
+            if (viewName === 'analytics') loadLearnerAnalytics();
             if (window.innerWidth < 1024) toggleLearnerSidebar(false);
+        }
+
+        async function loadLearnerAnalytics() {
+            if (!currentLearner) return;
+            const message = document.getElementById('analytics-message');
+            message.textContent = 'Loading attendance data...';
+            try {
+                const { data, error } = await supabaseClient
+                    .from('class_attendance')
+                    .select('subject, status, created_at')
+                    .eq('learner_id', currentLearner.id)
+                    .order('created_at', { ascending: true });
+                if (error) throw error;
+
+                if (!window.Chart) throw new Error('Chart.js could not be loaded.');
+                const records = data || [];
+                const subjects = {};
+                const statuses = {};
+                records.forEach(record => {
+                    const subject = record.subject || 'Unspecified';
+                    subjects[subject] = (subjects[subject] || 0) + 1;
+                    const status = record.status || 'Unknown';
+                    statuses[status] = (statuses[status] || 0) + 1;
+                });
+
+                const dateKeys = [];
+                const dateLabels = [];
+                const dailyCounts = {};
+                for (let offset = 6; offset >= 0; offset--) {
+                    const date = new Date();
+                    date.setHours(0, 0, 0, 0);
+                    date.setDate(date.getDate() - offset);
+                    const key = date.toISOString().slice(0, 10);
+                    dateKeys.push(key);
+                    dateLabels.push(date.toLocaleDateString([], { month: 'short', day: 'numeric' }));
+                    dailyCounts[key] = 0;
+                }
+                records.forEach(record => {
+                    if (!record.created_at) return;
+                    const key = new Date(record.created_at).toISOString().slice(0, 10);
+                    if (Object.prototype.hasOwnProperty.call(dailyCounts, key)) dailyCounts[key]++;
+                });
+
+                Object.values(analyticsCharts).forEach(chart => chart.destroy());
+                analyticsCharts.subject = new Chart(document.getElementById('analytics-subject-chart'), {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(subjects).length ? Object.keys(subjects) : ['No attendance yet'],
+                        datasets: [{ label: 'Sessions', data: Object.keys(subjects).length ? Object.values(subjects) : [0], backgroundColor: '#15803d', borderRadius: 8 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+                });
+                analyticsCharts.status = new Chart(document.getElementById('analytics-status-chart'), {
+                    type: 'pie',
+                    data: {
+                        labels: Object.keys(statuses).length ? Object.keys(statuses) : ['No attendance yet'],
+                        datasets: [{ data: Object.keys(statuses).length ? Object.values(statuses) : [1], backgroundColor: ['#16a34a', '#f59e0b', '#ef4444', '#64748b', '#0ea5e9'] }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+                analyticsCharts.trend = new Chart(document.getElementById('analytics-trend-chart'), {
+                    type: 'line',
+                    data: { labels: dateLabels, datasets: [{ label: 'Classes', data: dateKeys.map(key => dailyCounts[key]), borderColor: '#15803d', backgroundColor: 'rgba(21,128,61,0.12)', fill: true, tension: 0.3 }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+                });
+                message.textContent = records.length ? `${records.length} attendance record${records.length === 1 ? '' : 's'} included.` : 'No attendance records yet. Your class activity will appear here.';
+            } catch (err) {
+                console.error('Could not load learner analytics:', err);
+                message.textContent = 'Analytics are unavailable. Check class_attendance read permissions and its created_at column.';
+            }
         }
 
         function renderReadOnlySettings() {
@@ -746,6 +861,10 @@
                 if (error) throw error;
                 availableClasses = (data || []).filter(c => c.status === 'live');
                 renderClassCards();
+                if (!autoJoinAttempted && availableClasses.length) {
+                    autoJoinAttempted = true;
+                    joinLearnerClassroom(availableClasses[0].id);
+                }
             } catch (err) {
                 console.error(err);
             }
