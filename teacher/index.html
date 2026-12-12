@@ -434,15 +434,15 @@
                 <div class="p-2 border-b border-slate-800 grid grid-cols-3 gap-1.5 bg-slate-950/60">
                     <button id="host-tab-chat" onclick="switchHostDrawerTab('chat')"
                         class="py-2 px-3 rounded-xl text-xs font-bold bg-green-700 text-white transition">
-                        💬 Chat
+                        <svg class="inline w-3.5 h-3.5 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8m-8 4h5m-9 6 1.8-4.2A8 8 0 1 1 8 19.5L4 20z" /></svg>Chat
                     </button>
                     <button id="host-tab-people" onclick="switchHostDrawerTab('people')"
                         class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">
-                        👥 People (<span id="host-people-count">1</span>)
+                        <svg class="inline w-3.5 h-3.5 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m14-10a4 4 0 1 0 0-8m4 18v-2a4 4 0 0 0-3-3.87M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" /></svg>People (<span id="host-people-count">1</span>)
                     </button>
                     <button id="host-tab-quiz" onclick="switchHostDrawerTab('quiz')"
                         class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">
-                        📝 Quizzes
+                        <svg class="inline w-3.5 h-3.5 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>Quizzes
                     </button>
                 </div>
 
@@ -475,9 +475,15 @@
                                 <button type="button" onclick="addHostQuizOption()" class="text-[11px] font-bold text-green-300 hover:text-green-200">+ Add choice</button>
                             </div>
                             <div id="host-quiz-options" class="space-y-2">
-                                <input name="quiz-option" type="text" maxlength="300" required placeholder="Choice 1" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
-                                <input name="quiz-option" type="text" maxlength="300" required placeholder="Choice 2" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
+                                <input name="quiz-option" oninput="updateHostQuizCorrectAnswerOptions()" type="text" maxlength="300" required placeholder="Choice 1" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
+                                <input name="quiz-option" oninput="updateHostQuizCorrectAnswerOptions()" type="text" maxlength="300" required placeholder="Choice 2" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
                             </div>
+                        </div>
+                        <div>
+                            <label for="host-quiz-correct-answer" class="block text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">Correct answer (teacher only)</label>
+                            <select id="host-quiz-correct-answer" required class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500">
+                                <option value="">Select the correct choice</option>
+                            </select>
                         </div>
                         <button type="submit" id="host-quiz-start" class="w-full py-2.5 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs font-bold transition">Start quiz for this class</button>
                     </form>
@@ -521,7 +527,7 @@
                 <div class="flex flex-col items-center gap-1">
                     <button id="btn-record-screen" onclick="toggleScreenRecording()" title="Share & Record Screen Live"
                         class="w-11 h-11 rounded-2xl bg-rose-600/25 hover:bg-rose-600/40 text-rose-200 border border-rose-400/50 text-base font-bold flex items-center justify-center transition">
-                        ⏺
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" fill="currentColor" /></svg>
                     </button>
                     <span id="record-label-text" class="text-[9px] font-bold text-rose-300 text-center">Share/Rec</span>
                 </div>
@@ -533,19 +539,19 @@
                 Chat / People
             </button>
             <button onclick="openHostQuizPanel()" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold transition">
-                📝 Quizzes
+                <svg class="inline w-4 h-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>Quizzes
             </button>
             <button id="btn-host-mic" onclick="toggleHostMic()"
                 class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition">
-                🎤 Mic On
+                <svg class="inline w-4 h-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path stroke-linecap="round" stroke-linejoin="round" d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8" /></svg><span>Mic On</span>
             </button>
             <button id="btn-host-cam" onclick="toggleHostCam()"
                 class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition">
-                📹 Cam On
+                <svg class="inline w-4 h-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" /><path stroke-linecap="round" stroke-linejoin="round" d="m16 10 5-3v10l-5-3z" /></svg><span>Cam On</span>
             </button>
             <button onclick="openAwardBadgeModal()"
                 class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-semibold transition">
-                🏅 Award Badge
+                <svg class="inline w-4 h-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-18h10v5a5 5 0 0 1-10 0V3zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4" /></svg>Award Badge
             </button>
             <button onclick="endHostedClass()"
                 class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
@@ -696,6 +702,17 @@
                     : 'border-slate-700 bg-slate-800 text-slate-200'}`;
         }
 
+        function updateHostQuizCorrectAnswerOptions() {
+            const select = document.getElementById('host-quiz-correct-answer');
+            const inputs = Array.from(document.querySelectorAll('#host-quiz-options input[name="quiz-option"]'));
+            if (!select) return;
+            const previousValue = select.value;
+            const validOptions = inputs.map((input, index) => ({ text: input.value.trim(), index })).filter(option => option.text);
+            select.innerHTML = '<option value="">Select the correct choice</option>' + validOptions
+                .map(option => `<option value="${option.index}">${escapeHtml(option.text)}</option>`).join('');
+            if (validOptions.some(option => String(option.index) === previousValue)) select.value = previousValue;
+        }
+
         function addHostQuizOption() {
             const container = document.getElementById('host-quiz-options');
             const options = container.querySelectorAll('input[name="quiz-option"]');
@@ -709,8 +726,10 @@
             input.maxLength = 300;
             input.required = true;
             input.placeholder = `Choice ${options.length + 1}`;
+            input.oninput = updateHostQuizCorrectAnswerOptions;
             input.className = 'w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500';
             container.appendChild(input);
+            updateHostQuizCorrectAnswerOptions();
             input.focus();
         }
 
@@ -724,7 +743,9 @@
             active.classList.toggle('hidden', !isActive);
             if (hostQuiz) {
                 document.getElementById('host-quiz-live-question').textContent = hostQuiz.question;
-                document.getElementById('host-quiz-live-options').innerHTML = hostQuiz.options.map(option => `<li>${escapeHtml(option)}</li>`).join('');
+                document.getElementById('host-quiz-live-options').innerHTML = hostQuiz.options.map(option => `
+                    <li>${escapeHtml(option)}${hostQuiz.correctAnswer && option === hostQuiz.correctAnswer ? ' <span class="text-green-300 font-bold">(Correct — teacher only)</span>' : ''}</li>
+                `).join('');
             }
 
             const responses = Array.from(hostQuizResponses.values());
@@ -743,6 +764,7 @@
                         <span class="shrink-0 rounded-full px-2 py-1 text-[9px] font-bold ${response.forfeited ? 'bg-amber-400/20 text-amber-200' : response.saveError ? 'bg-red-500/20 text-red-200' : 'bg-green-500/20 text-green-200'}">${response.forfeited ? 'Forfeited' : response.saveError ? 'Save failed' : response.submissionStatus || 'Submitted'}</span>
                     </div>
                     <p class="mt-2 text-xs text-slate-200 break-words">${response.forfeited ? 'Forfeited' : escapeHtml(response.answer || '—')}</p>
+                    ${!response.forfeited && hostQuiz?.correctAnswer ? `<p class="mt-1 text-[10px] font-bold ${String(response.answer || '').trim().toLocaleLowerCase() === String(hostQuiz.correctAnswer).trim().toLocaleLowerCase() ? 'text-green-300' : 'text-slate-400'}">${String(response.answer || '').trim().toLocaleLowerCase() === String(hostQuiz.correctAnswer).trim().toLocaleLowerCase() ? 'Correct answer' : 'Incorrect answer'}</p>` : ''}
                 </article>
             `).join('');
         }
@@ -862,8 +884,14 @@
                 return;
             }
 
+            const correctAnswerIndex = document.getElementById('host-quiz-correct-answer').value;
+            if (correctAnswerIndex === '' || !options[Number(correctAnswerIndex)]) {
+                setHostQuizStatus('Select one of the answer choices as the correct answer.', 'error');
+                return;
+            }
+            const correctAnswer = options[Number(correctAnswerIndex)];
             const quizId = globalThis.crypto?.randomUUID?.() || `quiz-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-            hostQuiz = { quizId, question, options };
+            hostQuiz = { quizId, question, options, correctAnswer };
             hostQuizResponses = new Map();
             renderHostQuiz();
             persistHostQuizState();
@@ -875,8 +903,9 @@
             setHostQuizStatus('Quiz started for this class.', 'success');
             document.getElementById('host-quiz-form').reset();
             document.getElementById('host-quiz-options').innerHTML = `
-                <input name="quiz-option" type="text" maxlength="300" required placeholder="Choice 1" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
-                <input name="quiz-option" type="text" maxlength="300" required placeholder="Choice 2" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />`;
+                <input name="quiz-option" oninput="updateHostQuizCorrectAnswerOptions()" type="text" maxlength="300" required placeholder="Choice 1" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
+                <input name="quiz-option" oninput="updateHostQuizCorrectAnswerOptions()" type="text" maxlength="300" required placeholder="Choice 2" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />`;
+            updateHostQuizCorrectAnswerOptions();
         }
 
         async function endHostQuiz() {
@@ -1781,7 +1810,7 @@
                     ` : ''}
                     <button onclick="pinHostParticipant('${escapeHtml(person.peerId)}')"
                         class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-green-700 text-[10px] font-bold text-white transition">
-                        📌 Pin
+                        <svg class="inline w-3 h-3 mr-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16 3 5 5-4 1-4 4 2 6-2 2-4-7-5-5 2-2 6 2 4-4z" /></svg>Pin
                     </button>
                     <div class="absolute bottom-1.5 left-1.5 right-1.5 bg-slate-950/80 px-2 py-1 rounded-lg text-[11px] font-semibold text-white truncate">
                         ${escapeHtml(person.name)} ${person.handRaised ? '✋' : ''}
@@ -1988,7 +2017,7 @@
                             </div>
                             <button onclick="pinHostParticipant('${isPinned ? '' : escapeHtml(person.peerId)}')"
                                 class="px-2 py-1 rounded-lg text-[10px] font-bold ${isPinned ? 'bg-amber-400 text-slate-950' : 'bg-slate-700 hover:bg-green-700 text-white'} shrink-0">
-                                ${isPinned ? 'Pinned' : '📌 Pin'}
+                                ${isPinned ? 'Pinned' : '<svg class="inline w-3 h-3 mr-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16 3 5 5-4 1-4 4 2 6-2 2-4-7-5-5 2-2 6 2 4-4z" /></svg>Pin'}
                             </button>
                         </div>
                         ${isLearner ? `
@@ -2105,14 +2134,14 @@
             if (!hostLocalStream) return;
             hostMicOn = !hostMicOn;
             hostLocalStream.getAudioTracks().forEach(t => (t.enabled = hostMicOn));
-            document.getElementById('btn-host-mic').textContent = hostMicOn ? '🎤 Mic On' : '🔇 Muted';
+            document.getElementById('btn-host-mic').innerHTML = `<svg class="inline w-4 h-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path stroke-linecap="round" stroke-linejoin="round" d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8" /></svg><span>${hostMicOn ? 'Mic On' : 'Muted'}</span>`;
         }
 
         function toggleHostCam() {
             if (!hostLocalStream) return;
             hostCamOn = !hostCamOn;
             hostLocalStream.getVideoTracks().forEach(t => (t.enabled = hostCamOn));
-            document.getElementById('btn-host-cam').textContent = hostCamOn ? '📹 Cam On' : '📷 Cam Off';
+            document.getElementById('btn-host-cam').innerHTML = `<svg class="inline w-4 h-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" /><path stroke-linecap="round" stroke-linejoin="round" d="m16 10 5-3v10l-5-3z" /></svg><span>${hostCamOn ? 'Cam On' : 'Cam Off'}</span>`;
         }
 
         async function toggleScreenRecording() {
