@@ -225,6 +225,9 @@
         body[data-learner-style="girly"] #learner-portal-section .bg-green-700 {
             background-image: linear-gradient(135deg, #db2777, #a855f7);
         }
+        body.large-text #learner-portal-section { font-size: 1.1rem; }
+        body.larger-text #learner-portal-section { font-size: 1.2rem; }
+        body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
@@ -341,6 +344,22 @@
                         <span>Live Lessons</span>
                     </button>
 
+                    <button id="tab-calendar" onclick="switchLearnerView('calendar')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="16" rx="2" stroke-linecap="round" stroke-linejoin="round" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3v4M8 3v4M3 11h18" />
+                        </svg>
+                        <span>Class Calendar</span>
+                    </button>
+
+                    <button id="tab-students" onclick="switchLearnerView('students')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="9" cy="8" r="3" stroke-linecap="round" stroke-linejoin="round" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 20v-1a6 6 0 0112 0v1M16 5.5a3 3 0 010 5.8M18 14a5 5 0 013 4.6V20" />
+                        </svg>
+                        <span>Students</span>
+                    </button>
+
                     <button id="tab-analytics" onclick="switchLearnerView('analytics')"
                         class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -453,6 +472,18 @@
                         </div>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-white border border-slate-200/80 rounded-2xl p-5">
+                            <p class="text-xs font-semibold uppercase text-slate-400">Learning streak</p>
+                            <p class="text-sm text-slate-500 mt-1"><strong id="learner-streak-count" class="text-2xl text-green-700">0</strong> days in a row</p>
+                        </div>
+                        <div class="bg-white border border-green-200 rounded-2xl p-5">
+                            <p class="text-xs font-semibold uppercase text-green-700">Weekly learning goal</p>
+                            <p id="weekly-goal-summary" class="text-sm text-slate-600 mt-1">0 of 3 classes attended this week</p>
+                            <div class="w-full h-2 bg-green-100 rounded-full mt-3"><div id="weekly-goal-progress" class="h-2 bg-green-600 rounded-full" style="width:0%"></div></div>
+                        </div>
+                    </div>
+
                     <div class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-base sm:text-lg font-bold text-slate-900">Live Lessons For Your Grade</h3>
@@ -483,7 +514,12 @@
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
                             <div>
                                 <h3 class="text-lg font-bold text-slate-900">Grade <span id="lobby-grade-num">7</span> Virtual Classrooms</h3>
-                                <p class="text-xs text-slate-500">Joining enters fullscreen classroom mode automatically.</p>
+                                <p class="text-xs text-slate-500">                                Joining enters fullscreen classroom mode automatically.</p>
+                                <label class="block mt-3 text-xs font-semibold text-slate-600">Filter by subject
+                                    <select id="lesson-subject-filter" onchange="renderClassCards()" class="ml-2 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm">
+                                        <option value="all">All subjects</option>
+                                    </select>
+                                </label>
                             </div>
                             <button onclick="loadGradeClasses()" class="px-3.5 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-green-800 border border-green-200 text-xs font-semibold self-start">
                                 Sync Classes
@@ -493,6 +529,30 @@
                             <p class="text-sm text-slate-500 col-span-full py-4">Loading lessons...</p>
                         </div>
                     </div>
+                </div>
+
+                <div id="view-calendar" class="hidden space-y-6">
+                    <div class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center justify-between gap-3 mb-4">
+                            <div><h2 class="text-xl font-extrabold text-slate-900">Upcoming Classes</h2><p class="text-sm text-slate-500 mt-1">Scheduled lessons across your grade and stream.</p></div>
+                            <button onclick="loadUpcomingClasses()" class="px-3.5 py-2 rounded-xl bg-green-50 text-green-800 border border-green-200 text-xs font-semibold">Refresh</button>
+                        </div>
+                        <label class="block mb-4 text-xs font-semibold text-slate-600">Subject
+                            <select id="calendar-subject-filter" onchange="renderUpcomingClasses()" class="ml-2 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm"><option value="all">All subjects</option></select>
+                        </label>
+                        <div id="upcoming-classes-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"><p class="text-sm text-slate-500">Loading scheduled classes...</p></div>
+                    </div>
+                </div>
+
+                <div id="view-students" class="hidden space-y-6">
+                    <section class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div><h2 class="text-xl font-extrabold text-slate-900">Learner Directory</h2><p class="text-sm text-slate-500 mt-1">Browse learner names, grades, points, badges, and avatars across the school.</p></div>
+                            <button onclick="loadAllLearners()" class="px-3.5 py-2 rounded-xl bg-green-50 text-green-800 border border-green-200 text-xs font-semibold">Refresh</button>
+                        </div>
+                        <input id="students-search" type="search" oninput="renderStudentsDirectory()" placeholder="Search learner name or grade..." aria-label="Search all learners" class="w-full mb-4 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none" />
+                        <div id="students-directory" class="space-y-2"><p class="text-sm text-slate-500">Loading learners...</p></div>
+                    </section>
                 </div>
 
                 <!-- =============================================================
@@ -538,6 +598,7 @@
                             </div>
                             <button onclick="loadPointsLeaderboard()" class="px-3.5 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-green-800 border border-green-200 text-xs font-semibold">Refresh</button>
                         </div>
+                        <input id="leaderboard-search" type="search" oninput="renderPointsLeaderboard()" placeholder="Search learners by name..." aria-label="Search leaderboard by name" class="w-full mb-4 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none" />
                         <ol id="points-leaderboard" class="divide-y divide-slate-100">
                             <li class="py-3 text-sm text-slate-500">Loading leaderboard...</li>
                         </ol>
@@ -573,6 +634,23 @@
                         </div>
                         <div id="learner-avatar-options" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3" role="group" aria-label="Choose an avatar"></div>
                         <p id="learner-avatar-status" class="text-xs text-slate-500 mt-4 text-center" role="status" aria-live="polite"></p>
+                    </section>
+                    <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs">
+                        <div class="border-b border-slate-100 pb-4 mb-5">
+                            <h2 class="text-lg font-bold text-slate-900">Accessibility and learning goals</h2>
+                            <p class="text-sm text-slate-500 mt-1">These preferences are saved on this device.</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <label class="text-sm font-semibold text-slate-700">Weekly class goal
+                                <input id="weekly-goal-setting" type="number" min="1" max="20" value="3" onchange="saveLearnerPreferences()" class="block mt-2 w-full px-3 py-2 rounded-xl border border-slate-200" />
+                            </label>
+                            <label class="text-sm font-semibold text-slate-700">Text size
+                                <select id="text-size-setting" onchange="saveLearnerPreferences()" class="block mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"><option value="normal">Normal</option><option value="large">Large</option><option value="larger">Extra large</option></select>
+                            </label>
+                            <label class="flex items-center gap-2 text-sm font-semibold text-slate-700"><input id="reduced-motion-setting" type="checkbox" onchange="saveLearnerPreferences()" class="w-4 h-4 accent-green-700" /> Reduce animations</label>
+                            <label class="flex items-center gap-2 text-sm font-semibold text-slate-700"><input id="class-reminders-setting" type="checkbox" onchange="saveLearnerPreferences()" class="w-4 h-4 accent-green-700" /> Enable browser class reminders</label>
+                        </div>
+                        <p id="preferences-status" class="text-xs text-slate-500 mt-4" role="status" aria-live="polite"></p>
                     </section>
                     <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs">
                         <div class="border-b border-slate-100 pb-4 mb-5">
@@ -779,22 +857,134 @@
         let analyticsCharts = {};
         let autoJoinAttempted = false;
         let learnerIntroStarted = false;
+        let leaderboardLearners = [];
+        let directoryLearners = [];
+        let upcomingClassEvents = [];
+        const learnerViews = ['dashboard', 'lessons', 'calendar', 'students', 'analytics', 'leaderboard', 'badges', 'settings'];
 
         const LEARNER_STYLES = ['default', 'cartoonish', 'techy', 'sports', 'car', 'girly'];
+        const AVATAR_CDN = 'https://api.dicebear.com/9.x';
         const LEARNER_AVATARS = [
-            { id: 1, emoji: '🦊', name: 'Fox', color: 'bg-orange-100' },
-            { id: 2, emoji: '🐼', name: 'Panda', color: 'bg-slate-100' },
-            { id: 3, emoji: '🦁', name: 'Lion', color: 'bg-amber-100' },
-            { id: 4, emoji: '🐸', name: 'Frog', color: 'bg-lime-100' },
-            { id: 5, emoji: '🐱', name: 'Cat', color: 'bg-pink-100' },
-            { id: 6, emoji: '🐻', name: 'Bear', color: 'bg-yellow-100' },
-            { id: 7, emoji: '🧑‍🚀', name: 'Astronaut', color: 'bg-cyan-100' },
-            { id: 8, emoji: '👩‍🎨', name: 'Artist', color: 'bg-fuchsia-100' },
-            { id: 9, emoji: '🧑‍🔬', name: 'Scientist', color: 'bg-blue-100' },
-            { id: 10, emoji: '🧙', name: 'Wizard', color: 'bg-violet-100' },
-            { id: 11, emoji: '🦸', name: 'Superhero', color: 'bg-red-100' },
-            { id: 12, emoji: '🤖', name: 'Robot', color: 'bg-emerald-100' }
+            ...[
+                ['Alex', 'human_01'], ['Sophia', 'human_02'], ['Daniel', 'human_03'], ['Maya', 'human_04'],
+                ['Leo', 'human_05'], ['Amara', 'human_06'], ['Noah', 'human_07'], ['Zara', 'human_08'],
+                ['Ethan', 'human_09'], ['Ava', 'human_10'], ['Jayden', 'human_11'], ['Nia', 'human_12']
+            ].map(([name, id]) => ({
+                id, name, category: 'Human',
+                image: `${AVATAR_CDN}/lorelei/svg?seed=${encodeURIComponent(name)}`,
+                source: 'https://openclipart.org/detail/339646/12-flat-vector-avatars'
+            })),
+            ...[
+                ['Curious Cat', 'animal_01'], ['Puppy Pal', 'animal_02'], ['Little Fox', 'animal_03'], ['Sleepy Bear', 'animal_04'],
+                ['Bunny Hop', 'animal_05'], ['Panda', 'animal_06'], ['Elephant', 'animal_07'], ['Monkey', 'animal_08'],
+                ['Tiger', 'animal_09'], ['Deer', 'animal_10'], ['Rabbit', 'animal_11'], ['Dog', 'animal_12']
+            ].map(([name, id], index) => ({
+                id, name, category: 'Animal',
+                image: `${AVATAR_CDN}/fun-emoji/svg?seed=${encodeURIComponent(name)}`,
+                source: index < 5 ? 'https://www.assetpolish.com/assets/colour-animals/'
+                    : index === 5 || index === 6 || index === 7 ? 'https://freesvg.org/animal-icons'
+                    : index < 10 ? 'https://www.svgrepo.com/collection/animal-flat-vectors'
+                    : 'https://www.svgrepo.com/collection/animal-icon-set'
+            }))
         ];
+        const LEGACY_AVATAR_IDS = Object.fromEntries(
+            Array.from({ length: 12 }, (_, index) => [String(index + 1), `human_${String(index + 1).padStart(2, '0')}`])
+        );
+
+        function getLearnerAvatar(avatarId = currentLearner?.avatar) {
+            const normalizedId = LEGACY_AVATAR_IDS[String(avatarId)] || String(avatarId || 'human_01');
+            return LEARNER_AVATARS.find(avatar => avatar.id === normalizedId) || LEARNER_AVATARS[0];
+        }
+
+        function avatarMarkup(avatarId, sizeClass = 'w-10 h-10 text-2xl') {
+            const avatar = getLearnerAvatar(avatarId);
+            return `<img src="${avatar.image}" alt="${escapeHtml(avatar.name)} avatar" class="${sizeClass} rounded-full object-cover shrink-0 bg-slate-100" loading="lazy" />`;
+        }
+
+        function renderLearnerDashboardAvatar() {
+            const container = document.getElementById('dash-avatar');
+            if (!container) return;
+            const avatar = getLearnerAvatar();
+            container.innerHTML = `<img src="${avatar.image}" alt="${escapeHtml(avatar.name)} avatar" class="w-full h-full rounded-full object-cover" />`;
+            container.setAttribute('aria-label', `${avatar.name} learner avatar`);
+        }
+
+        function renderLearnerAvatarOptions() {
+            const container = document.getElementById('learner-avatar-options');
+            if (!container) return;
+            const selectedAvatar = getLearnerAvatar();
+            const selectedId = selectedAvatar.id;
+            const profileAvatar = document.getElementById('settings-profile-avatar');
+            if (profileAvatar) {
+                profileAvatar.innerHTML = `<img src="${selectedAvatar.image}" alt="${escapeHtml(selectedAvatar.name)} avatar" class="w-full h-full rounded-full object-cover" />`;
+                profileAvatar.setAttribute('aria-label', `${selectedAvatar.name} learner avatar`);
+            }
+            const profileName = document.getElementById('settings-profile-name');
+            const profileGrade = document.getElementById('settings-profile-grade');
+            const profileAdm = document.getElementById('settings-profile-adm');
+            if (profileName) profileName.textContent = currentLearner.name;
+            if (profileGrade) profileGrade.textContent = `Grade ${currentLearner.grade}`;
+            if (profileAdm) profileAdm.textContent = currentLearner.admission_number;
+            container.innerHTML = `
+                <div class="col-span-full"><h4 class="font-bold text-slate-800 mb-2">People</h4><div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">${LEARNER_AVATARS.filter(avatar => avatar.category === 'Human').map(avatar => renderAvatarOption(avatar, selectedId)).join('')}</div></div>
+                <div class="col-span-full mt-3"><h4 class="font-bold text-slate-800 mb-2">Animals</h4><div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">${LEARNER_AVATARS.filter(avatar => avatar.category === 'Animal').map(avatar => renderAvatarOption(avatar, selectedId)).join('')}</div></div>
+            `;
+            const status = document.getElementById('learner-avatar-status');
+            if (status) status.textContent = `Selected avatar: ${selectedAvatar.name}.`;
+        }
+
+        function renderAvatarOption(avatar, selectedId) {
+            const selected = avatar.id === selectedId;
+            return `
+                <button type="button" onclick="saveLearnerAvatar('${avatar.id}')" aria-label="Choose ${escapeHtml(avatar.name)} avatar" aria-pressed="${selected}"
+                    class="learner-avatar-option p-3 rounded-2xl border-2 ${selected ? 'border-green-600 ring-2 ring-green-200' : 'border-slate-200 hover:border-green-400'} transition flex flex-col items-center gap-1">
+                    <img src="${avatar.image}" alt="" loading="lazy" class="w-14 h-14 rounded-full object-cover bg-slate-100" />
+                    <span class="text-xs font-semibold text-slate-700">${escapeHtml(avatar.name)}</span>
+                </button>
+            `;
+        }
+
+        async function saveLearnerAvatar(avatarId) {
+            const avatar = LEARNER_AVATARS.find(item => item.id === String(avatarId));
+            if (!currentLearner?.id || !avatar) return;
+            const status = document.getElementById('learner-avatar-status');
+            const buttons = document.querySelectorAll('.learner-avatar-option');
+            buttons.forEach(button => { button.disabled = true; });
+            if (status) status.textContent = 'Saving your avatar...';
+
+            try {
+                const { error } = await supabaseClient
+                    .from('learners')
+                    .update({ avatar: avatar.id })
+                    .eq('id', currentLearner.id);
+                if (error) throw error;
+
+                currentLearner.avatar = avatar.id;
+                sessionStorage.setItem('tggs_active_learner', JSON.stringify(currentLearner));
+                renderLearnerAvatarOptions();
+                renderLearnerDashboardAvatar();
+                if (participantsMap[peerInstance?.id]) {
+                    participantsMap[peerInstance.id].avatar = avatar.id;
+                    renderClassroomStage();
+                    renderPeopleAttendingList();
+                    if (realtimeChannel) {
+                        await realtimeChannel.track({
+                            role: 'learner', name: currentLearner.name,
+                            admission_number: currentLearner.admission_number,
+                            grade: currentLearner.grade, peerId: peerInstance.id,
+                            avatar: avatar.id, cameraEnabled: camEnabled, handRaised
+                        });
+                    }
+                }
+                showToast(`Avatar changed to ${avatar.name}.`);
+            } catch (err) {
+                console.error('Could not save learner avatar:', err);
+                if (status) status.textContent = 'Could not save your avatar. Please try again later.';
+                showToast('Avatar could not be saved. Change learners.avatar to a text column and enable update permissions.', 'error');
+            } finally {
+                document.querySelectorAll('.learner-avatar-option').forEach(button => { button.disabled = false; });
+            }
+        }
 
         const BADGE_DEFINITIONS = [
             { id: 'britishenglish', name: 'British English', image: 'britishenglish.png', subject: 'English' },
@@ -935,6 +1125,9 @@
             renderLearnerDashboardAvatar();
             renderLearnerBadges();
             loadLearnerBadgeData();
+            loadLearnerPreferences();
+            loadLearningProgress();
+            loadUpcomingClasses();
             autoJoinAttempted = false;
             learnerIntroStarted = false;
             if (currentLearner.visited !== true) {
@@ -945,11 +1138,13 @@
             subscribeToGradeClasses();
         }
 
-        function switchLearnerView(viewName) {
-            const titles = { dashboard: 'Dashboard', lessons: 'Live Lessons', analytics: 'Analytics', leaderboard: 'Leaderboard', badges: 'Badges', settings: 'Profile (Read-Only)' };
+        function switchLearnerView(viewName, updateHash = true) {
+            if (!learnerViews.includes(viewName)) viewName = 'dashboard';
+            const titles = { dashboard: 'Dashboard', lessons: 'Live Lessons', calendar: 'Class Calendar', students: 'Students', analytics: 'Analytics', leaderboard: 'Leaderboard', badges: 'Badges', settings: 'Profile & Settings' };
             document.getElementById('learner-topbar-title').textContent = titles[viewName] || 'Learners Portal';
+            if (updateHash && location.hash !== `#${viewName}`) history.replaceState(null, '', `#${viewName}`);
 
-            ['dashboard', 'lessons', 'analytics', 'leaderboard', 'badges', 'settings'].forEach(v => {
+            learnerViews.forEach(v => {
                 document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
                 const tab = document.getElementById(`tab-${v}`);
                 if (v === viewName) {
@@ -960,6 +1155,8 @@
             });
             if (viewName === 'analytics') loadLearnerAnalytics();
             if (viewName === 'leaderboard') loadPointsLeaderboard();
+            if (viewName === 'students') loadAllLearners();
+            if (viewName === 'calendar') loadUpcomingClasses();
             if (viewName === 'badges') {
                 loadLearnerBadgeData();
                 renderLearnerBadges();
@@ -1137,20 +1334,20 @@
         }
 
         function getLearnerAvatar(avatarId = currentLearner?.avatar) {
-            const id = Number(avatarId);
-            return LEARNER_AVATARS.find(avatar => avatar.id === id) || LEARNER_AVATARS[0];
+            const normalizedId = LEGACY_AVATAR_IDS[String(avatarId)] || String(avatarId || 'human_01');
+            return LEARNER_AVATARS.find(avatar => avatar.id === normalizedId) || LEARNER_AVATARS[0];
         }
 
         function avatarMarkup(avatarId, sizeClass = 'w-10 h-10 text-2xl') {
             const avatar = getLearnerAvatar(avatarId);
-            return `<span class="${sizeClass} ${avatar.color} inline-flex items-center justify-center rounded-full shrink-0" role="img" aria-label="${avatar.name} avatar">${avatar.emoji}</span>`;
+            return `<img src="${avatar.image}" alt="${escapeHtml(avatar.name)} avatar" class="${sizeClass} rounded-full object-cover shrink-0 bg-slate-100" loading="lazy" />`;
         }
 
         function renderLearnerDashboardAvatar() {
             const container = document.getElementById('dash-avatar');
             if (!container) return;
             const avatar = getLearnerAvatar();
-            container.textContent = avatar.emoji;
+            container.innerHTML = `<img src="${avatar.image}" alt="${escapeHtml(avatar.name)} avatar" class="w-full h-full rounded-full object-cover" />`;
             container.setAttribute('aria-label', `${avatar.name} learner avatar`);
         }
 
@@ -1161,7 +1358,7 @@
             const selectedId = selectedAvatar.id;
             const profileAvatar = document.getElementById('settings-profile-avatar');
             if (profileAvatar) {
-                profileAvatar.textContent = selectedAvatar.emoji;
+                profileAvatar.innerHTML = `<img src="${selectedAvatar.image}" alt="${escapeHtml(selectedAvatar.name)} avatar" class="w-full h-full rounded-full object-cover" />`;
                 profileAvatar.setAttribute('aria-label', `${selectedAvatar.name} learner avatar`);
             }
             const profileName = document.getElementById('settings-profile-name');
@@ -1170,19 +1367,27 @@
             if (profileName) profileName.textContent = currentLearner.name;
             if (profileGrade) profileGrade.textContent = `Grade ${currentLearner.grade}`;
             if (profileAdm) profileAdm.textContent = currentLearner.admission_number;
-            container.innerHTML = LEARNER_AVATARS.map(avatar => `
-                <button type="button" onclick="saveLearnerAvatar(${avatar.id})" aria-label="Choose ${avatar.name} avatar" aria-pressed="${avatar.id === selectedId}"
-                    class="learner-avatar-option p-3 rounded-2xl border-2 ${avatar.id === selectedId ? 'border-green-600 ring-2 ring-green-200' : 'border-slate-200 hover:border-green-400'} transition flex flex-col items-center gap-1">
-                    <span class="w-14 h-14 ${avatar.color} rounded-full flex items-center justify-center text-4xl" aria-hidden="true">${avatar.emoji}</span>
-                    <span class="text-xs font-semibold text-slate-700">${avatar.id}. ${avatar.name}</span>
-                </button>
-            `).join('');
+            container.innerHTML = `
+                <div class="col-span-full"><h4 class="font-bold text-slate-800 mb-2">People</h4><div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">${LEARNER_AVATARS.filter(avatar => avatar.category === 'Human').map(avatar => renderAvatarOption(avatar, selectedId)).join('')}</div></div>
+                <div class="col-span-full mt-3"><h4 class="font-bold text-slate-800 mb-2">Animals</h4><div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">${LEARNER_AVATARS.filter(avatar => avatar.category === 'Animal').map(avatar => renderAvatarOption(avatar, selectedId)).join('')}</div></div>
+            `;
             const status = document.getElementById('learner-avatar-status');
             if (status) status.textContent = `Selected avatar ${selectedId}: ${getLearnerAvatar(selectedId).name}.`;
         }
 
+        function renderAvatarOption(avatar, selectedId) {
+            const selected = avatar.id === selectedId;
+            return `
+                <button type="button" onclick="saveLearnerAvatar('${avatar.id}')" aria-label="Choose ${escapeHtml(avatar.name)} avatar" aria-pressed="${selected}"
+                    class="learner-avatar-option p-3 rounded-2xl border-2 ${selected ? 'border-green-600 ring-2 ring-green-200' : 'border-slate-200 hover:border-green-400'} transition flex flex-col items-center gap-1">
+                    <img src="${avatar.image}" alt="" loading="lazy" class="w-14 h-14 rounded-full object-cover bg-slate-100" />
+                    <span class="text-xs font-semibold text-slate-700">${escapeHtml(avatar.name)}</span>
+                </button>
+            `;
+        }
+
         async function saveLearnerAvatar(avatarId) {
-            const avatar = LEARNER_AVATARS.find(item => item.id === Number(avatarId));
+            const avatar = LEARNER_AVATARS.find(item => item.id === String(avatarId));
             if (!currentLearner?.id || !avatar) return;
             const status = document.getElementById('learner-avatar-status');
             const buttons = document.querySelectorAll('.learner-avatar-option');
@@ -1217,7 +1422,7 @@
             } catch (err) {
                 console.error('Could not save learner avatar:', err);
                 if (status) status.textContent = 'Could not save your avatar. Please try again later.';
-                showToast('Avatar could not be saved. Check the learners.avatar column and update permissions.', 'error');
+                showToast('Avatar could not be saved. Change learners.avatar to a text column and enable update permissions.', 'error');
             } finally {
                 document.querySelectorAll('.learner-avatar-option').forEach(button => { button.disabled = false; });
             }
@@ -1363,41 +1568,206 @@
         async function loadPointsLeaderboard() {
             const list = document.getElementById('points-leaderboard');
             if (!list) return;
+            list.innerHTML = '<li class="py-3 text-sm text-slate-500">Loading leaderboard...</li>';
             try {
-                const { data, error } = await supabaseClient
-                    .from('learners')
+                const { data, error } = await supabaseClient.from('learners')
                     .select('name, grade, pnts, badges, avatar')
-                    .order('pnts', { ascending: false, nullsFirst: false })
-                    .limit(10);
+                    .order('pnts', { ascending: false, nullsFirst: false }).limit(1000);
                 if (error) throw error;
-
-                if (!data?.length) {
-                    list.innerHTML = '<li class="py-3 text-sm text-slate-500">No learner points to display yet.</li>';
-                    return;
-                }
-                list.innerHTML = data.map((learner, index) => `
-                    <li class="flex items-center justify-between gap-3 py-3">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="flex flex-col items-center gap-0.5 shrink-0">
-                                ${avatarMarkup(learner.avatar, 'w-10 h-10 text-2xl')}
-                                <span class="text-[10px] font-extrabold text-slate-500">#${index + 1}</span>
-                            </div>
-                            <div class="min-w-0">
-                                <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(learner.name)}</p>
-                                <p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p>
-                                <div class="flex gap-1 mt-1">${getLearnerBadgeIds(learner.badges).slice(0, 5).map(id => {
-                                    const badge = BADGE_DEFINITIONS.find(item => item.id === id);
-                                    return badge ? `<img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-24 h-24 rounded-full object-cover bg-white">` : '';
-                                }).join('')}</div>
-                            </div>
-                        </div>
-                        <span class="text-sm font-extrabold text-amber-600 whitespace-nowrap">${Number(learner.pnts) || 0} pts</span>
-                    </li>
-                `).join('');
+                leaderboardLearners = data || [];
+                renderPointsLeaderboard();
             } catch (err) {
                 console.error('Could not load points leaderboard:', err);
-                list.innerHTML = '<li class="py-3 text-sm text-slate-500">Leaderboard unavailable. Check the pnts column and read permissions.</li>';
+                list.innerHTML = '<li class="py-3 text-sm text-slate-500">Leaderboard unavailable. Check learners read permissions.</li>';
             }
+        }
+
+        function renderPointsLeaderboard() {
+            const list = document.getElementById('points-leaderboard');
+            if (!list) return;
+            const term = (document.getElementById('leaderboard-search')?.value || '').trim().toLowerCase();
+            const sorted = [...leaderboardLearners].sort((a, b) => (Number(b.pnts) || 0) - (Number(a.pnts) || 0));
+            const matching = sorted.map((learner, index) => ({ learner, rank: index + 1 }))
+                .filter(({ learner }) => !term || String(learner.name || '').toLowerCase().includes(term));
+            if (!matching.length) {
+                list.innerHTML = `<li class="py-3 text-sm text-slate-500">${leaderboardLearners.length ? 'No learners match that search.' : 'No learner points to display yet.'}</li>`;
+                return;
+            }
+            list.innerHTML = matching.map(({ learner, rank }) => `
+                <li class="flex items-center gap-3 py-3">
+                    <span class="w-8 text-center text-xs font-extrabold text-slate-500 shrink-0">#${rank}</span>
+                    ${avatarMarkup(learner.avatar, 'w-16 h-16 text-2xl')}
+                    <div class="min-w-0 flex-1"><p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(learner.name)}</p><p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p></div>
+                    <div class="flex items-center gap-1 shrink-0">${getLearnerBadgeIds(learner.badges).slice(0, 5).map(id => {
+                        const badge = BADGE_DEFINITIONS.find(item => item.id === id);
+                        return badge ? `<img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-12 h-12 rounded-full object-cover bg-white">` : '';
+                    }).join('')}</div>
+                    <span class="text-sm font-extrabold text-amber-600 whitespace-nowrap shrink-0">${Number(learner.pnts) || 0} pts</span>
+                </li>`).join('');
+        }
+
+        async function loadAllLearners() {
+            const container = document.getElementById('students-directory');
+            if (!container) return;
+            container.innerHTML = '<p class="text-sm text-slate-500">Loading learners...</p>';
+            try {
+                const { data, error } = await supabaseClient.from('learners')
+                    .select('name, grade, pnts, badges, avatar').order('name', { ascending: true }).limit(1000);
+                if (error) throw error;
+                directoryLearners = data || [];
+                renderStudentsDirectory();
+            } catch (err) {
+                console.error('Could not load learner directory:', err);
+                container.innerHTML = '<p class="text-sm text-slate-500">Learner directory unavailable. Check learners read permissions.</p>';
+            }
+        }
+
+        function renderStudentsDirectory() {
+            const container = document.getElementById('students-directory');
+            if (!container) return;
+            const term = (document.getElementById('students-search')?.value || '').trim().toLowerCase();
+            const matches = directoryLearners.filter(learner => `${learner.name || ''} ${learner.grade || ''}`.toLowerCase().includes(term));
+            if (!matches.length) {
+                container.innerHTML = '<p class="text-sm text-slate-500">No learners match this search.</p>';
+                return;
+            }
+            container.innerHTML = matches.map(learner => `
+                <article class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50">
+                    ${avatarMarkup(learner.avatar, 'w-14 h-14 text-2xl')}
+                    <div class="min-w-0 flex-1"><p class="font-semibold text-slate-900 truncate">${escapeHtml(learner.name)}</p><p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p></div>
+                    <div class="flex items-center gap-1">${getLearnerBadgeIds(learner.badges).map(id => { const badge = BADGE_DEFINITIONS.find(item => item.id === id); return badge ? `<img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-8 h-8 rounded-full object-cover">` : ''; }).join('')}</div>
+                    <strong class="text-sm text-amber-600 whitespace-nowrap">${Number(learner.pnts) || 0} pts</strong>
+                </article>`).join('');
+        }
+
+        async function loadUpcomingClasses() {
+            const container = document.getElementById('upcoming-classes-list');
+            if (!container) return;
+            try {
+                const { data, error } = await supabaseClient.from('learner_class_events')
+                    .select('id, title, subject, grade, class_stream, starts_at, duration_minutes, description')
+                    .gte('starts_at', new Date().toISOString()).order('starts_at', { ascending: true }).limit(100);
+                if (error) throw error;
+                upcomingClassEvents = (data || []).filter(event => Number(event.grade) === Number(currentLearner?.grade));
+                renderUpcomingClasses();
+                scheduleClassReminders();
+            } catch (err) {
+                console.warn('Could not load scheduled classes:', err);
+                container.innerHTML = '<p class="text-sm text-slate-500">Calendar unavailable. Create the learner_class_events table using the SQL provided.</p>';
+            }
+        }
+
+        function renderUpcomingClasses() {
+            const container = document.getElementById('upcoming-classes-list');
+            if (!container) return;
+            const subjectSelect = document.getElementById('calendar-subject-filter');
+            const subject = subjectSelect?.value || 'all';
+            const subjects = [...new Set(upcomingClassEvents.map(event => event.subject).filter(Boolean))];
+            if (subjectSelect) {
+                const previous = subjectSelect.value;
+                subjectSelect.innerHTML = '<option value="all">All subjects</option>' + subjects.map(item => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join('');
+                subjectSelect.value = subjects.includes(previous) ? previous : 'all';
+            }
+            const events = upcomingClassEvents.filter(event => subjectSelect?.value === 'all' || event.subject === subjectSelect.value);
+            if (!events.length) {
+                container.innerHTML = '<p class="text-sm text-slate-500">No upcoming classes are scheduled for your grade.</p>';
+                return;
+            }
+            container.innerHTML = events.map(event => `<article class="p-4 rounded-2xl border border-green-100 bg-green-50/60"><p class="text-xs font-bold uppercase text-green-700">${new Date(event.starts_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p><h3 class="font-bold text-slate-900 mt-1">${escapeHtml(event.title)}</h3><p class="text-sm text-slate-600 mt-1">${escapeHtml(event.subject)} · Grade ${escapeHtml(event.grade)} · ${escapeHtml(event.class_stream || 'All streams')}</p>${event.description ? `<p class="text-xs text-slate-500 mt-2">${escapeHtml(event.description)}</p>` : ''}<button onclick="addEventToCalendar('${escapeHtml(event.id)}')" class="mt-3 text-xs font-semibold text-green-800 underline">Add reminder</button></article>`).join('');
+        }
+
+        function addEventToCalendar(eventId) {
+            const event = upcomingClassEvents.find(item => String(item.id) === String(eventId));
+            if (!event) return;
+            const start = new Date(event.starts_at);
+            const end = new Date(start.getTime() + (Number(event.duration_minutes) || 60) * 60000);
+            const format = date => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+            const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${format(start)}/${format(end)}&details=${encodeURIComponent(event.description || event.subject || '')}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        function loadLearnerPreferences() {
+            if (!currentLearner?.id) return;
+            const saved = JSON.parse(localStorage.getItem(`learnerPrefs:${currentLearner.id}`) || '{}');
+            document.getElementById('weekly-goal-setting').value = saved.goal || 3;
+            document.getElementById('text-size-setting').value = saved.textSize || 'normal';
+            document.getElementById('reduced-motion-setting').checked = Boolean(saved.reducedMotion);
+            document.getElementById('class-reminders-setting').checked = Boolean(saved.reminders);
+            applyAccessibilityPreferences(saved);
+        }
+
+        function saveLearnerPreferences() {
+            if (!currentLearner?.id) return;
+            const prefs = {
+                goal: Math.min(20, Math.max(1, Number(document.getElementById('weekly-goal-setting').value) || 3)),
+                textSize: document.getElementById('text-size-setting').value,
+                reducedMotion: document.getElementById('reduced-motion-setting').checked,
+                reminders: document.getElementById('class-reminders-setting').checked
+            };
+            localStorage.setItem(`learnerPrefs:${currentLearner.id}`, JSON.stringify(prefs));
+            document.getElementById('weekly-goal-setting').value = prefs.goal;
+            applyAccessibilityPreferences(prefs);
+            updateLearningProgress();
+            document.getElementById('preferences-status').textContent = 'Preferences saved on this device.';
+            if (prefs.reminders && 'Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().then(() => scheduleClassReminders());
+            } else scheduleClassReminders();
+        }
+
+        function applyAccessibilityPreferences(prefs) {
+            document.body.classList.toggle('large-text', prefs.textSize === 'large');
+            document.body.classList.toggle('larger-text', prefs.textSize === 'larger');
+            document.body.classList.toggle('reduce-motion', Boolean(prefs.reducedMotion));
+        }
+
+        let reminderTimeouts = [];
+        function scheduleClassReminders() {
+            reminderTimeouts.forEach(clearTimeout);
+            reminderTimeouts = [];
+            if (!currentLearner?.id || !JSON.parse(localStorage.getItem(`learnerPrefs:${currentLearner.id}`) || '{}').reminders || !('Notification' in window) || Notification.permission !== 'granted') return;
+            upcomingClassEvents.forEach(event => {
+                const delay = new Date(event.starts_at).getTime() - Date.now() - 10 * 60000;
+                if (delay > 0 && delay < 2147480000) reminderTimeouts.push(setTimeout(() => new Notification('Class starting soon', { body: `${event.title} · ${event.subject}` }), delay));
+            });
+        }
+
+        let learnerAttendanceRecords = [];
+        async function loadLearningProgress() {
+            if (!currentLearner?.id) return;
+            try {
+                const { data, error } = await supabaseClient.from('class_attendance').select('created_at').eq('learner_id', currentLearner.id).order('created_at', { ascending: false }).limit(200);
+                if (error) throw error;
+                learnerAttendanceRecords = data || [];
+                updateLearningProgress();
+            } catch (err) { console.warn('Could not calculate learning goals:', err); }
+        }
+
+        function updateLearningProgress() {
+            const prefs = currentLearner?.id ? JSON.parse(localStorage.getItem(`learnerPrefs:${currentLearner.id}`) || '{}') : {};
+            const goal = Math.min(20, Math.max(1, Number(prefs.goal) || 3));
+            const records = learnerAttendanceRecords.filter(record => record.created_at).map(record => new Date(record.created_at));
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const weekStart = new Date(today); weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+            const thisWeek = records.filter(date => date >= weekStart).length;
+            const days = new Set(records.map(date => { date.setHours(0, 0, 0, 0); return date.getTime(); }));
+            let streak = 0;
+            const check = new Date(today);
+            if (!days.has(check.getTime())) check.setDate(check.getDate() - 1);
+            while (days.has(check.getTime())) { streak++; check.setDate(check.getDate() - 1); }
+            const streakEl = document.getElementById('learner-streak-count');
+            const summary = document.getElementById('weekly-goal-summary');
+            const progress = document.getElementById('weekly-goal-progress');
+            if (streakEl) streakEl.textContent = streak;
+            if (summary) summary.textContent = `${thisWeek} of ${goal} classes attended this week`;
+            if (progress) progress.style.width = `${Math.min(100, thisWeek / goal * 100)}%`;
+        }
+
+        function handleHashRoute() {
+            const requested = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split(/[/?&]/)[0].toLowerCase();
+            const aliases = { home: 'dashboard', classes: 'lessons', live: 'lessons', students: 'students', calendar: 'calendar', settings: 'settings', profile: 'settings' };
+            const view = aliases[requested] || requested;
+            if (currentLearner?.id && learnerViews.includes(view)) switchLearnerView(view, false);
+            else if (currentLearner?.id && !requested) switchLearnerView('dashboard', false);
         }
 
         async function loadGradeClasses() {
@@ -1705,7 +2075,7 @@
                 <video id="spotlight-video" autoplay playsinline ${spotlightPerson.isLocal ? 'muted' : ''} class="${spotlightPerson.cameraEnabled === false ? 'invisible' : ''}"></video>
                 ${!spotlightPerson.stream || spotlightPerson.cameraEnabled === false ? `
                     <div class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-green-950 to-slate-950 text-center p-4">
-                        ${spotlightPerson.role === 'learner' ? avatarMarkup(spotlightPerson.avatar, 'w-24 h-24 text-6xl') : `<div class="w-20 h-20 rounded-full bg-green-700/40 border-2 border-green-500 flex items-center justify-center text-3xl font-extrabold text-green-200">${escapeHtml((spotlightPerson.name || 'T').charAt(0).toUpperCase())}</div>`}
+                        ${spotlightPerson.role === 'learner' ? avatarMarkup(spotlightPerson.avatar, 'w-24 h-24') : `<div class="w-20 h-20 rounded-full bg-green-700/40 border-2 border-green-500 flex items-center justify-center text-3xl font-extrabold text-green-200">${escapeHtml((spotlightPerson.name || 'T').charAt(0).toUpperCase())}</div>`}
                         <p class="mt-3 font-bold text-base sm:text-lg text-white">${escapeHtml(spotlightPerson.name)}</p>
                         <p class="text-xs text-green-300 mt-1">${spotlightPerson.cameraEnabled === false ? 'Camera off' : spotlightPerson.role === 'teacher' ? 'Instructor Main Stage' : 'Audio / Screen Feed'}</p>
                     </div>
@@ -1733,7 +2103,7 @@
                     <video id="thumb-vid-${escapeHtml(person.peerId)}" autoplay playsinline ${person.isLocal ? 'muted' : ''} class="${person.cameraEnabled === false ? 'invisible' : ''}"></video>
                     ${!person.stream || person.cameraEnabled === false ? `
                         <div class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 text-green-300 font-bold text-lg">
-                            ${person.role === 'learner' ? avatarMarkup(person.avatar, 'w-16 h-16 text-4xl') : escapeHtml((person.name || 'L').charAt(0).toUpperCase())}
+                            ${person.role === 'learner' ? avatarMarkup(person.avatar, 'w-16 h-16') : escapeHtml((person.name || 'L').charAt(0).toUpperCase())}
                         </div>
                     ` : ''}
                     <button onclick="pinParticipant('${escapeHtml(person.peerId)}')"
@@ -1943,6 +2313,7 @@
             box.scrollTop = box.scrollHeight;
         }
 
+        window.addEventListener('hashchange', handleHashRoute);
         window.addEventListener('DOMContentLoaded', () => {
             const saved = sessionStorage.getItem('tggs_active_learner');
             if (saved) {
@@ -1951,6 +2322,7 @@
                     if (currentLearner?.id) activateLearnerSession();
                 } catch (_) {}
             }
+            handleHashRoute();
         });
     </script>
 </body>
