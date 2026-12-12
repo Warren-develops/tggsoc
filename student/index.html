@@ -475,7 +475,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-5">
                             <p class="text-xs font-semibold uppercase text-slate-400">Learning streak</p>
-                            <p class="text-sm text-slate-500 mt-1"><strong id="learner-streak-count" class="text-2xl text-green-700">0</strong> days in a row</p>
+                            <p class="text-sm text-slate-500 mt-1"><strong id="learner-streak-count" class="text-2xl text-green-700">0</strong> weekends in a row</p>
                         </div>
                         <div class="bg-white border border-green-200 rounded-2xl p-5">
                             <p class="text-xs font-semibold uppercase text-green-700">Weekly learning goal</p>
@@ -1749,11 +1749,26 @@
             const today = new Date(); today.setHours(0, 0, 0, 0);
             const weekStart = new Date(today); weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7));
             const thisWeek = records.filter(date => date >= weekStart).length;
-            const days = new Set(records.map(date => { date.setHours(0, 0, 0, 0); return date.getTime(); }));
+            const attendedWeekends = new Set();
+            records.forEach(date => {
+                const day = date.getDay();
+                if (day !== 6 && day !== 0) return;
+                const saturday = new Date(date);
+                saturday.setHours(0, 0, 0, 0);
+                if (day === 0) saturday.setDate(saturday.getDate() - 1);
+                attendedWeekends.add(saturday.getTime());
+            });
             let streak = 0;
-            const check = new Date(today);
-            if (!days.has(check.getTime())) check.setDate(check.getDate() - 1);
-            while (days.has(check.getTime())) { streak++; check.setDate(check.getDate() - 1); }
+            const weekendStart = new Date(today);
+            const daysSinceSaturday = (weekendStart.getDay() + 1) % 7;
+            weekendStart.setDate(weekendStart.getDate() - daysSinceSaturday);
+            if ((today.getDay() === 6 || today.getDay() === 0) && !attendedWeekends.has(weekendStart.getTime())) {
+                weekendStart.setDate(weekendStart.getDate() - 7);
+            }
+            while (attendedWeekends.has(weekendStart.getTime())) {
+                streak++;
+                weekendStart.setDate(weekendStart.getDate() - 7);
+            }
             const streakEl = document.getElementById('learner-streak-count');
             const summary = document.getElementById('weekly-goal-summary');
             const progress = document.getElementById('weekly-goal-progress');
