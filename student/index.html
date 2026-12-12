@@ -557,7 +557,7 @@
                             <button onclick="loadAllLearners()" class="px-3.5 py-2 rounded-xl bg-green-50 text-green-800 border border-green-200 text-xs font-semibold">Refresh</button>
                         </div>
                         <input id="students-search" type="search" oninput="renderStudentsDirectory()" placeholder="Search learner name or grade..." aria-label="Search all learners" class="w-full mb-4 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none" />
-                        <div id="students-directory" class="space-y-2"><p class="text-sm text-slate-500">Loading learners...</p></div>
+                        <div id="students-directory" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"><p class="text-sm text-slate-500">Loading learners...</p></div>
                     </section>
                 </div>
 
@@ -621,6 +621,13 @@
                         <p id="badge-progress" class="text-sm font-semibold text-green-800 mt-2">Checking your badges...</p>
                     </div>
                     <div id="learner-badges-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+                    <section id="badge-holders-panel" class="hidden bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs" aria-live="polite">
+                        <div class="flex items-center justify-between gap-3 mb-4">
+                            <div><h3 id="badge-holders-title" class="text-lg font-bold text-slate-900">Badge holders</h3><p id="badge-holders-count" class="text-sm text-slate-500 mt-1"></p></div>
+                            <button type="button" onclick="closeBadgeHolders()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Close</button>
+                        </div>
+                        <div id="badge-holders-list" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                    </section>
                 </div>
 
                 <!-- =============================================================
@@ -719,6 +726,21 @@
         </div>
     </div>
 
+    <div id="badge-award-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="badge-award-title">
+        <section class="w-full max-w-md rounded-3xl border border-green-100 bg-white p-7 text-center shadow-2xl">
+            <div class="mx-auto mb-4 flex h-36 w-36 items-center justify-center rounded-full border-8 border-amber-200 bg-amber-50 shadow-lg shadow-amber-900/10">
+                <img id="badge-award-image" src="" alt="" class="h-28 w-28 rounded-full object-cover" />
+            </div>
+            <p class="text-xs font-bold uppercase tracking-[.2em] text-green-700">A new achievement!</p>
+            <h2 id="badge-award-title" class="mt-2 text-2xl font-extrabold text-slate-900">Congratulations!</h2>
+            <p id="badge-award-message" class="mt-2 text-sm text-slate-600"></p>
+            <div class="mt-6 flex flex-col-reverse sm:flex-row justify-center gap-3">
+                <button type="button" onclick="closeBadgeAwardModal()" class="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">Close</button>
+                <button type="button" onclick="viewAwardedBadge()" class="px-5 py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white text-sm font-semibold">See my badges</button>
+            </div>
+        </section>
+    </div>
+
     <!-- =========================================================================
          ZOOM-STYLE FULLSCREEN CLASSROOM OVERLAY
          - Auto-closes sidebar and enters fullscreen on join
@@ -773,11 +795,11 @@
                 <div class="p-2 border-b border-slate-800 grid grid-cols-2 gap-1.5 bg-slate-950/60">
                     <button id="drawer-tab-chat" onclick="switchClassroomDrawerTab('chat')"
                         class="py-2 px-3 rounded-xl text-xs font-bold bg-green-700 text-white transition">
-                        💬 Chat
+                        <svg class="inline-block w-4 h-4 mr-1 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-9 8 2.2-3.3A8 8 0 1 1 20 16" /></svg>Chat
                     </button>
                     <button id="drawer-tab-people" onclick="switchClassroomDrawerTab('people')"
                         class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">
-                        👥 People (<span id="drawer-people-count">1</span>)
+                        <svg class="inline-block w-4 h-4 mr-1 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 20v-1a6 6 0 0 1 12 0v1m1-14a3 3 0 0 1 0 6m2 2a5 5 0 0 1 3 4.6V20" /></svg>People (<span id="drawer-people-count">1</span>)
                     </button>
                 </div>
 
@@ -829,9 +851,9 @@
                 </div>
 
                 <div class="flex flex-col items-center gap-2">
-                    <button id="btn-raise-hand" onclick="toggleRaiseHand()" title="Raise / Lower Hand"
-                        class="w-11 h-11 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-lg flex items-center justify-center transition">
-                        ✋
+                    <button id="btn-raise-hand" onclick="toggleRaiseHand()" title="Raise / Lower Hand" aria-label="Raise or lower hand"
+                        class="w-11 h-11 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 flex items-center justify-center transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v6c0 4-2.5 7-7 7h-1c-2 0-3.3-.8-4.5-2.2L4 15.5a1.7 1.7 0 0 1 2.4-2.4L8 15" /></svg>
                     </button>
                     <span class="text-[9px] font-semibold text-slate-400 text-center">Hand</span>
                 </div>
@@ -841,15 +863,15 @@
         <!-- Bottom Zoom-Style Control Dock -->
         <div class="h-16 bg-slate-900 border-t border-slate-800 px-4 flex items-center justify-between sm:justify-center gap-3 shrink-0">
             <button onclick="toggleLeftClassroomDrawer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
-                Chat / People
+                <svg class="inline-block w-4 h-4 mr-1 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-9 8 2.2-3.3A8 8 0 1 1 20 16" /></svg>Chat / People
             </button>
             <button id="btn-toggle-mic" onclick="toggleLearnerMic()"
                 class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition">
-                🎤 Mic On
+                <svg class="inline-block w-4 h-4 mr-1 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" /></svg><span>Mic On</span>
             </button>
             <button id="btn-toggle-cam" onclick="toggleLearnerCam()"
                 class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition">
-                📹 Cam On
+                <svg class="inline-block w-4 h-4 mr-1 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="m16 10 5-3v10l-5-3" /></svg><span>Cam On</span>
             </button>
             <button onclick="leaveLearnerClassroom(false)"
                 class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
@@ -887,6 +909,8 @@
         let learnerIntroStarted = false;
         let leaderboardLearners = [];
         let directoryLearners = [];
+        let badgeAwardChannel = null;
+        let selectedBadgeForHolders = null;
         let activeLearnerQuiz = null;
         let learnerQuizSubmitted = false;
         const learnerViews = ['dashboard', 'lessons', 'students', 'analytics', 'leaderboard', 'badges', 'settings'];
@@ -1123,6 +1147,7 @@
 
         function handleLearnerSignOut() {
             leaveLearnerClassroom(false);
+            if (badgeAwardChannel) { supabaseClient.removeChannel(badgeAwardChannel); badgeAwardChannel = null; }
             currentLearner = null;
             sessionStorage.removeItem('tggs_active_learner');
             document.getElementById('learner-portal-section').classList.add('hidden');
@@ -1152,6 +1177,7 @@
             renderLearnerDashboardAvatar();
             renderLearnerBadges();
             loadLearnerBadgeData();
+            subscribeToLearnerBadgeAwards();
             loadLearnerPreferences();
             loadLearningProgress();
             renderLearnerBackgroundOptions();
@@ -1258,6 +1284,47 @@
             }
         }
 
+        function subscribeToLearnerBadgeAwards() {
+            if (!currentLearner?.id) return;
+            if (badgeAwardChannel) supabaseClient.removeChannel(badgeAwardChannel);
+            badgeAwardChannel = supabaseClient
+                .channel(`learner-badge-awards-${currentLearner.id}`)
+                .on('postgres_changes', {
+                    event: 'UPDATE', schema: 'public', table: 'learners', filter: `id=eq.${currentLearner.id}`
+                }, ({ new: updatedLearner }) => {
+                    if (!updatedLearner) return;
+                    const previousIds = new Set(getLearnerBadgeIds(currentLearner.badges));
+                    const nextIds = getLearnerBadgeIds(updatedLearner.badges);
+                    currentLearner.badges = updatedLearner.badges || [];
+                    sessionStorage.setItem('tggs_active_learner', JSON.stringify(currentLearner));
+                    renderLearnerBadges();
+                    renderReadOnlySettings();
+                    nextIds.filter(id => !previousIds.has(id)).forEach(showBadgeAwardModal);
+                })
+                .subscribe();
+        }
+
+        function showBadgeAwardModal(badgeId) {
+            const badge = BADGE_DEFINITIONS.find(item => item.id === badgeId);
+            if (!badge) return;
+            const image = document.getElementById('badge-award-image');
+            image.src = `https://warren-develops.github.io/tggsoc/badges/${badge.image}`;
+            image.onerror = () => { image.onerror = null; image.src = `./badges/${badge.image}`; };
+            image.alt = `${badge.name} badge`;
+            document.getElementById('badge-award-title').textContent = `Congratulations, ${currentLearner?.name || 'Learner'}!`;
+            document.getElementById('badge-award-message').textContent = `Your teacher awarded you the ${badge.name} badge for your achievement in ${badge.subject}.`;
+            document.getElementById('badge-award-modal').classList.remove('hidden');
+        }
+
+        function closeBadgeAwardModal() {
+            document.getElementById('badge-award-modal').classList.add('hidden');
+        }
+
+        function viewAwardedBadge() {
+            closeBadgeAwardModal();
+            switchLearnerView('badges');
+        }
+
         function renderLearnerBadges() {
             const earned = getLearnerBadgeIds();
             const dashboard = document.getElementById('dashboard-badges');
@@ -1278,16 +1345,50 @@
             grid.innerHTML = BADGE_DEFINITIONS.map(badge => {
                 const hasBadge = earned.includes(badge.id);
                 return `
-                    <article class="flex items-center gap-4 p-4 rounded-2xl border ${hasBadge ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-white opacity-70'}">
+                    <button type="button" onclick="loadBadgeHolders('${badge.id}')" aria-label="See learners with the ${escapeHtml(badge.name)} badge" class="text-left flex items-center gap-4 p-4 rounded-2xl border ${hasBadge ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-white opacity-80'} hover:border-green-400 hover:shadow-md transition">
                         <img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)} badge" class="w-20 h-20 rounded-full object-cover bg-white shrink-0" />
-                        <div>
-                            <h3 class="font-bold text-slate-900">${escapeHtml(badge.name)}</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(badge.subject)}</p>
-                            <span class="inline-block mt-2 text-[11px] font-semibold ${hasBadge ? 'text-amber-700' : 'text-slate-500'}">${hasBadge ? 'Earned' : 'Not yet earned'}</span>
-                        </div>
-                    </article>
+                        <span>
+                            <span class="block font-bold text-slate-900">${escapeHtml(badge.name)}</span>
+                            <span class="block text-xs text-slate-500 mt-0.5">${escapeHtml(badge.subject)}</span>
+                            <span class="inline-block mt-2 text-[11px] font-semibold ${hasBadge ? 'text-amber-700' : 'text-slate-500'}">${hasBadge ? 'Earned · tap to see holders' : 'Not yet earned · tap to see holders'}</span>
+                        </span>
+                    </button>
                 `;
             }).join('');
+        }
+
+        async function loadBadgeHolders(badgeId) {
+            const badge = BADGE_DEFINITIONS.find(item => item.id === badgeId);
+            if (!badge) return;
+            selectedBadgeForHolders = badgeId;
+            const panel = document.getElementById('badge-holders-panel');
+            const list = document.getElementById('badge-holders-list');
+            document.getElementById('badge-holders-title').textContent = `${badge.name} badge holders`;
+            document.getElementById('badge-holders-count').textContent = 'Loading learners...';
+            list.innerHTML = '<p class="text-sm text-slate-500">Loading badge holders...</p>';
+            panel.classList.remove('hidden');
+            try {
+                const { data, error } = await supabaseClient.from('learners').select('name, grade, avatar, badges').limit(1000);
+                if (error) throw error;
+                if (selectedBadgeForHolders !== badgeId) return;
+                const holders = (data || []).filter(learner => getLearnerBadgeIds(learner.badges).includes(badgeId));
+                document.getElementById('badge-holders-count').textContent = `${holders.length} learner${holders.length === 1 ? '' : 's'} earned this badge.`;
+                list.innerHTML = holders.length ? holders.map(learner => `
+                    <article class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                        ${avatarMarkup(learner.avatar, 'w-12 h-12 text-2xl')}
+                        <div class="min-w-0"><p class="font-semibold text-slate-900 truncate">${escapeHtml(learner.name)}</p><p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p></div>
+                    </article>`).join('') : '<p class="text-sm text-slate-500 col-span-full">No learners have this badge yet.</p>';
+                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (err) {
+                console.error('Could not load badge holders:', err);
+                document.getElementById('badge-holders-count').textContent = 'Badge holders are unavailable.';
+                list.innerHTML = '<p class="text-sm text-slate-500 col-span-full">Could not load learners. Check learners read permissions.</p>';
+            }
+        }
+
+        function closeBadgeHolders() {
+            selectedBadgeForHolders = null;
+            document.getElementById('badge-holders-panel').classList.add('hidden');
         }
 
         async function loadLearnerAnalytics() {
@@ -1735,11 +1836,12 @@
                 return;
             }
             container.innerHTML = matches.map(learner => `
-                <article class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50">
-                    ${avatarMarkup(learner.avatar, 'w-14 h-14 text-2xl')}
-                    <div class="min-w-0 flex-1"><p class="font-semibold text-slate-900 truncate">${escapeHtml(learner.name)}</p><p class="text-xs text-slate-500">Grade ${escapeHtml(learner.grade)}</p></div>
-                    <div class="flex items-center gap-1">${getLearnerBadgeIds(learner.badges).map(id => { const badge = BADGE_DEFINITIONS.find(item => item.id === id); return badge ? `<img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-8 h-8 rounded-full object-cover">` : ''; }).join('')}</div>
-                    <strong class="text-sm text-amber-600 whitespace-nowrap">${Number(learner.pnts) || 0} pts</strong>
+                <article class="flex flex-col items-center text-center p-5 rounded-2xl border border-slate-200 bg-white shadow-sm hover:-translate-y-0.5 hover:shadow-md transition">
+                    ${avatarMarkup(learner.avatar, 'w-20 h-20 text-3xl')}
+                    <p class="mt-3 font-bold text-slate-900 truncate max-w-full">${escapeHtml(learner.name)}</p>
+                    <p class="text-xs text-slate-500 mt-1">Grade ${escapeHtml(learner.grade)}</p>
+                    <div class="flex flex-wrap justify-center gap-1.5 mt-3">${getLearnerBadgeIds(learner.badges).map(id => { const badge = BADGE_DEFINITIONS.find(item => item.id === id); return badge ? `<img src="https://warren-develops.github.io/tggsoc/badges/${badge.image}" onerror="this.onerror=null;this.src='./badges/${badge.image}'" alt="${escapeHtml(badge.name)}" title="${escapeHtml(badge.name)}" class="w-8 h-8 rounded-full object-cover">` : ''; }).join('') || '<span class="text-xs text-slate-400">No badges yet</span>'}</div>
+                    <strong class="mt-3 text-sm text-amber-600 whitespace-nowrap">${Number(learner.pnts) || 0} pts</strong>
                 </article>`).join('');
         }
 
@@ -1930,12 +2032,13 @@
 
         async function submitLearnerQuizResponse(optionIndex, forfeited) {
             if (!activeLearnerQuiz || learnerQuizSubmitted || !currentLearner) return;
-            const answer = forfeited ? null : activeLearnerQuiz.options[optionIndex];
+            const quiz = activeLearnerQuiz;
+            const answer = forfeited ? null : quiz.options[optionIndex];
             if (!forfeited && answer === undefined) return;
             learnerQuizSubmitted = true;
 
             const response = {
-                quizId: activeLearnerQuiz.quizId,
+                quizId: quiz.quizId,
                 roomId: String(activeClass?.room_id || ''),
                 learnerId: String(currentLearner.id),
                 learnerName: currentLearner.name,
@@ -1951,6 +2054,7 @@
             if (realtimeChannel) {
                 realtimeChannel.send({ type: 'broadcast', event: 'quiz-response', payload: response });
             }
+            closeLearnerQuiz();
             try {
                 const { error } = await supabaseClient.from('class_quiz_responses').upsert({
                     quiz_id: response.quizId,
@@ -2215,8 +2319,8 @@
                 <div class="absolute top-3 left-3 flex items-center gap-2">
                     <span class="px-3 py-1 rounded-full text-xs font-bold bg-green-700/90 text-white shadow">
                         ${spotlightPerson.role === 'teacher'
-                            ? (spotlightPerson.isScreenSharing ? '🖥️ Live Teacher Screen' : '🎓 Teacher Spotlight')
-                            : '📌 Pinned View'}
+                            ? (spotlightPerson.isScreenSharing ? 'Live Teacher Screen' : 'Teacher Spotlight')
+                            : 'Pinned View'}
                     </span>
                     ${pinnedPeerId ? `<button onclick="pinParticipant(null)" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900/85 hover:bg-slate-800 text-amber-300 border border-amber-400/40">Unpin</button>` : ''}
                 </div>
@@ -2240,7 +2344,7 @@
                     ` : ''}
                     <button onclick="pinParticipant('${escapeHtml(person.peerId)}')"
                         class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-green-700 text-[10px] font-bold text-white opacity-90 transition">
-                        📌 Pin
+                        <svg class="inline-block w-3.5 h-3.5 mr-0.5 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16 3 5 5-4 1-4 4 2 5-2 2-4-6-6-4 2-2 5 2 4-4z" /></svg>Pin
                     </button>
                     <div class="absolute bottom-1.5 left-1.5 right-1.5 bg-slate-950/80 px-2 py-1 rounded-lg text-[11px] font-semibold text-white truncate">
                         ${escapeHtml(person.name)}
@@ -2274,7 +2378,7 @@
                         </div>
                         <button onclick="pinParticipant('${isPinned ? '' : escapeHtml(person.peerId)}')"
                             class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isPinned ? 'bg-amber-400 text-slate-950' : 'bg-slate-700 hover:bg-green-700 text-white'} transition shrink-0">
-                            ${isPinned ? 'Pinned' : '📌 Pin'}
+                            ${isPinned ? 'Pinned' : '<svg class="inline-block w-3.5 h-3.5 mr-0.5 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16 3 5 5-4 1-4 4 2 5-2 2-4-6-6-4 2-2 5 2 4-4z" /></svg>Pin'}
                         </button>
                     </div>
                 `;
@@ -2350,7 +2454,7 @@
 
         function updateMicButtonUI() {
             const btn = document.getElementById('btn-toggle-mic');
-            btn.textContent = micEnabled ? '🎤 Mic On' : '🔇 Muted';
+            btn.innerHTML = `${micEnabled ? '<svg class="inline-block w-4 h-4 mr-1 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>' : '<svg class="inline-block w-4 h-4 mr-1 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="m4 4 16 16M5 10v2a7 7 0 0 0 10.5 6.1M19 10v2a7 7 0 0 1-.4 2.3M12 19v3m-4 0h8"/></svg>'}<span>${micEnabled ? 'Mic On' : 'Muted'}</span>`;
             btn.className = micEnabled
                 ? 'px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition'
                 : 'px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold transition';
@@ -2372,7 +2476,7 @@
                 }
                 renderClassroomStage();
             }
-            document.getElementById('btn-toggle-cam').textContent = camEnabled ? '📹 Cam On' : '📷 Cam Off';
+            document.getElementById('btn-toggle-cam').innerHTML = `${camEnabled ? '<svg class="inline-block w-4 h-4 mr-1 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="m16 10 5-3v10l-5-3"/></svg>' : '<svg class="inline-block w-4 h-4 mr-1 align-[-3px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="m16 10 5-3v10l-5-3M4 4l16 16"/></svg>'}<span>${camEnabled ? 'Cam On' : 'Cam Off'}</span>`;
         }
 
         async function toggleRaiseHand() {
