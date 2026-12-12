@@ -727,6 +727,21 @@
          - Right Thin Vertical Panel: Quick Emojis + Raise Hand
     ========================================================================== -->
     <div id="learner-classroom-stage" class="fixed inset-0 z-50 hidden bg-slate-950 text-white flex flex-col select-none">
+        <!-- Live quiz dialog shown when the teacher starts a quiz. -->
+        <div id="learner-quiz-modal" class="hidden absolute inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="learner-quiz-question">
+            <section class="w-full max-w-xl rounded-3xl border border-slate-700 bg-slate-900 p-5 sm:p-7 shadow-2xl">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <span class="px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 text-xs font-bold">LIVE CLASS QUIZ</span>
+                    <span id="learner-quiz-status" class="text-xs text-slate-400" role="status" aria-live="polite">Choose an answer or forfeit.</span>
+                </div>
+                <h2 id="learner-quiz-question" class="text-lg sm:text-xl font-bold text-white">Quiz question</h2>
+                <div id="learner-quiz-options" class="grid gap-3 mt-5"></div>
+                <div class="flex justify-end mt-5">
+                    <button id="learner-quiz-forfeit" type="button" onclick="submitLearnerQuizResponse(null, true)" class="px-4 py-2 rounded-xl border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold">Forfeit</button>
+                </div>
+            </section>
+        </div>
+
         <!-- Floating Emoji Reaction Overlay -->
         <div id="learner-reactions-layer" class="inset-0 pointer-events-none absolute overflow-hidden z-40"></div>
 
@@ -872,6 +887,8 @@
         let learnerIntroStarted = false;
         let leaderboardLearners = [];
         let directoryLearners = [];
+        let activeLearnerQuiz = null;
+        let learnerQuizSubmitted = false;
         const learnerViews = ['dashboard', 'lessons', 'students', 'analytics', 'leaderboard', 'badges', 'settings'];
 
         const LEARNER_STYLES = ['default', 'cartoonish', 'techy', 'sports', 'car', 'girly'];
@@ -1889,6 +1906,76 @@
             lobbyContainer.innerHTML = cardsHtml;
         }
 
+        function showLearnerQuiz(payload = {}) {
+            const quizId = String(payload.quizId || payload.quiz_id || '');
+            const question = String(payload.question || '').trim();
+            const options = Array.isArray(payload.options) ? payload.options.map(String).slice(0, 8) : [];
+            if (!quizId || !question || !options.length) {
+                showToast('The teacher started a quiz with incomplete question data.', 'error');
+                return;
+            }
+
+            activeLearnerQuiz = { quizId, question, options };
+            learnerQuizSubmitted = false;
+            document.getElementById('learner-quiz-question').textContent = question;
+            document.getElementById('learner-quiz-status').textContent = 'Choose an answer or forfeit.';
+            document.getElementById('learner-quiz-options').innerHTML = options.map((option, index) => `
+                <button type="button" onclick="submitLearnerQuizResponse(${index}, false)" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-left text-sm font-semibold text-white hover:border-green-500 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <span class="mr-2 text-green-300">${String.fromCharCode(65 + index)}.</span>${escapeHtml(option)}
+                </button>
+            `).join('');
+            document.getElementById('learner-quiz-forfeit').disabled = false;
+            document.getElementById('learner-quiz-modal').classList.remove('hidden');
+        }
+
+        async function submitLearnerQuizResponse(optionIndex, forfeited) {
+            if (!activeLearnerQuiz || learnerQuizSubmitted || !currentLearner) return;
+            const answer = forfeited ? null : activeLearnerQuiz.options[optionIndex];
+            if (!forfeited && answer === undefined) return;
+            learnerQuizSubmitted = true;
+
+            const response = {
+                quizId: activeLearnerQuiz.quizId,
+                roomId: String(activeClass?.room_id || ''),
+                learnerId: String(currentLearner.id),
+                learnerName: currentLearner.name,
+                admissionNumber: currentLearner.admission_number,
+                answer,
+                forfeited: Boolean(forfeited),
+                submittedAt: new Date().toISOString()
+            };
+            document.getElementById('learner-quiz-status').textContent = forfeited ? 'You forfeited this question.' : 'Answer submitted.';
+            document.getElementById('learner-quiz-options').querySelectorAll('button').forEach(button => { button.disabled = true; });
+            document.getElementById('learner-quiz-forfeit').disabled = true;
+
+            if (realtimeChannel) {
+                realtimeChannel.send({ type: 'broadcast', event: 'quiz-response', payload: response });
+            }
+            try {
+                const { error } = await supabaseClient.from('class_quiz_responses').upsert({
+                    quiz_id: response.quizId,
+                    room_id: response.roomId,
+                    learner_id: response.learnerId,
+                    learner_name: response.learnerName,
+                    admission_number: response.admissionNumber,
+                    answer: response.answer,
+                    forfeited: response.forfeited,
+                    submitted_at: response.submittedAt
+                }, { onConflict: 'quiz_id,learner_id' });
+                if (error) throw error;
+            } catch (err) {
+                console.warn('Quiz response was broadcast but could not be saved:', err);
+                showToast('Your response was sent to the teacher but could not be saved to the quiz response table.', 'info');
+            }
+        }
+
+        function closeLearnerQuiz(message = '') {
+            document.getElementById('learner-quiz-modal').classList.add('hidden');
+            if (message && activeLearnerQuiz && !learnerQuizSubmitted) showToast(message, 'info');
+            activeLearnerQuiz = null;
+            learnerQuizSubmitted = false;
+        }
+
         // =====================================================================
         // JOIN FULLSCREEN CLASSROOM + LOG ATTENDANCE + TEACHER SPOTLIGHT + PINNING
         // =====================================================================
@@ -2024,6 +2111,12 @@
                 })
                 .on('broadcast', { event: 'chat' }, ({ payload }) => {
                     appendChatMessage(payload.sender, payload.role, payload.text, payload.time);
+                })
+                .on('broadcast', { event: 'quiz-start' }, ({ payload }) => {
+                    showLearnerQuiz(payload);
+                })
+                .on('broadcast', { event: 'quiz-end' }, ({ payload }) => {
+                    if (!payload?.quizId || payload.quizId === activeLearnerQuiz?.quizId) closeLearnerQuiz('The teacher ended the quiz.');
                 })
                 .on('broadcast', { event: 'reaction' }, ({ payload }) => {
                     spawnFloatingEmoji(payload.emoji);
@@ -2221,6 +2314,7 @@
 
             activeClass = null;
             handRaised = false;
+            closeLearnerQuiz();
             document.getElementById('learner-classroom-stage').classList.add('hidden');
             // Re-open sidebar on desktop when leaving class
             if (window.innerWidth >= 1024) {
