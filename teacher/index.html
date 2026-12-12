@@ -431,7 +431,7 @@
 
         <div class="flex-1 flex min-h-0 overflow-hidden relative">
             <aside id="host-left-drawer" class="w-72 sm:w-80 bg-slate-900/95 border-r border-slate-800 flex flex-col shrink-0 z-30">
-                <div class="p-2 border-b border-slate-800 grid grid-cols-2 gap-1.5 bg-slate-950/60">
+                <div class="p-2 border-b border-slate-800 grid grid-cols-3 gap-1.5 bg-slate-950/60">
                     <button id="host-tab-chat" onclick="switchHostDrawerTab('chat')"
                         class="py-2 px-3 rounded-xl text-xs font-bold bg-green-700 text-white transition">
                         💬 Chat
@@ -439,6 +439,10 @@
                     <button id="host-tab-people" onclick="switchHostDrawerTab('people')"
                         class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">
                         👥 People (<span id="host-people-count">1</span>)
+                    </button>
+                    <button id="host-tab-quiz" onclick="switchHostDrawerTab('quiz')"
+                        class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">
+                        📝 Quizzes
                     </button>
                 </div>
 
@@ -456,6 +460,45 @@
                 </div>
 
                 <div id="host-panel-people" class="hidden flex-1 overflow-y-auto p-3 space-y-2 text-xs"></div>
+
+                <div id="host-panel-quiz" class="hidden flex-1 min-h-0 overflow-y-auto p-3 text-xs">
+                    <div id="host-quiz-status" role="status" class="hidden mb-3 rounded-xl border px-3 py-2 text-xs"></div>
+                    <form id="host-quiz-form" onsubmit="startHostQuiz(event)" class="space-y-3">
+                        <div>
+                            <label for="host-quiz-question" class="block text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">Question</label>
+                            <textarea id="host-quiz-question" required maxlength="1000" rows="3" placeholder="Enter your question..."
+                                class="w-full resize-y px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500"></textarea>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-400">Answer choices (2–8)</label>
+                                <button type="button" onclick="addHostQuizOption()" class="text-[11px] font-bold text-green-300 hover:text-green-200">+ Add choice</button>
+                            </div>
+                            <div id="host-quiz-options" class="space-y-2">
+                                <input name="quiz-option" type="text" maxlength="300" required placeholder="Choice 1" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
+                                <input name="quiz-option" type="text" maxlength="300" required placeholder="Choice 2" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
+                            </div>
+                        </div>
+                        <button type="submit" id="host-quiz-start" class="w-full py-2.5 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs font-bold transition">Start quiz for this class</button>
+                    </form>
+                    <div id="host-quiz-active" class="hidden mb-4 rounded-xl border border-green-800 bg-green-950/50 p-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wide text-green-300">Quiz is live</span>
+                            <button type="button" onclick="endHostQuiz()" class="px-2.5 py-1 rounded-lg bg-red-600/80 hover:bg-red-600 text-white text-[10px] font-bold">End quiz</button>
+                        </div>
+                        <p id="host-quiz-live-question" class="mt-2 font-semibold text-white break-words"></p>
+                        <ol id="host-quiz-live-options" class="mt-2 list-decimal list-inside space-y-1 text-slate-300"></ol>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <h3 class="font-bold text-white">Answer roster</h3>
+                            <span id="host-quiz-roster-count" class="text-[10px] text-slate-400">0 responses</span>
+                        </div>
+                        <div id="host-quiz-roster" class="space-y-2">
+                            <p class="py-3 text-center text-slate-400">Start a quiz to collect answers.</p>
+                        </div>
+                    </div>
+                </div>
             </aside>
 
             <div class="flex-1 flex flex-col min-w-0 p-3 sm:p-4 bg-slate-950">
@@ -488,6 +531,9 @@
         <div class="h-16 bg-slate-900 border-t border-slate-800 px-4 flex items-center justify-between sm:justify-center gap-3 shrink-0">
             <button onclick="toggleHostLeftDrawer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
                 Chat / People
+            </button>
+            <button onclick="openHostQuizPanel()" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold transition">
+                📝 Quizzes
             </button>
             <button id="btn-host-mic" onclick="toggleHostMic()"
                 class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-semibold transition">
@@ -559,6 +605,8 @@
         let isRecording = false;
         let hostTimerInterval = null;
         let hostSeconds = 0;
+        let hostQuiz = null;
+        let hostQuizResponses = new Map();
 
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
@@ -623,15 +671,231 @@
         }
 
         function switchHostDrawerTab(tab) {
-            const isChat = tab === 'chat';
-            document.getElementById('host-panel-chat').classList.toggle('hidden', !isChat);
-            document.getElementById('host-panel-people').classList.toggle('hidden', isChat);
-            document.getElementById('host-tab-chat').className = isChat
-                ? 'py-2 px-3 rounded-xl text-xs font-bold bg-green-700 text-white transition'
-                : 'py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition';
-            document.getElementById('host-tab-people').className = !isChat
-                ? 'py-2 px-3 rounded-xl text-xs font-bold bg-green-700 text-white transition'
-                : 'py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition';
+            const activeTab = ['chat', 'people', 'quiz'].includes(tab) ? tab : 'chat';
+            ['chat', 'people', 'quiz'].forEach(name => {
+                document.getElementById(`host-panel-${name}`).classList.toggle('hidden', activeTab !== name);
+                document.getElementById(`host-tab-${name}`).className = activeTab === name
+                    ? 'py-2 px-3 rounded-xl text-xs font-bold bg-green-700 text-white transition'
+                    : 'py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition';
+            });
+        }
+
+        function openHostQuizPanel() {
+            document.getElementById('host-left-drawer').classList.remove('hidden');
+            switchHostDrawerTab('quiz');
+        }
+
+        function setHostQuizStatus(message, type = 'info') {
+            const status = document.getElementById('host-quiz-status');
+            if (!status) return;
+            status.textContent = message;
+            status.className = `mb-3 rounded-xl border px-3 py-2 text-xs ${type === 'error'
+                ? 'border-red-700 bg-red-950/70 text-red-200'
+                : type === 'success'
+                    ? 'border-green-700 bg-green-950/70 text-green-200'
+                    : 'border-slate-700 bg-slate-800 text-slate-200'}`;
+        }
+
+        function addHostQuizOption() {
+            const container = document.getElementById('host-quiz-options');
+            const options = container.querySelectorAll('input[name="quiz-option"]');
+            if (options.length >= 8) {
+                setHostQuizStatus('A quiz can have no more than 8 answer choices.', 'error');
+                return;
+            }
+            const input = document.createElement('input');
+            input.name = 'quiz-option';
+            input.type = 'text';
+            input.maxLength = 300;
+            input.required = true;
+            input.placeholder = `Choice ${options.length + 1}`;
+            input.className = 'w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500';
+            container.appendChild(input);
+            input.focus();
+        }
+
+        function renderHostQuiz() {
+            const form = document.getElementById('host-quiz-form');
+            const active = document.getElementById('host-quiz-active');
+            const roster = document.getElementById('host-quiz-roster');
+            if (!form || !active || !roster) return;
+            const isActive = Boolean(hostQuiz);
+            form.classList.toggle('hidden', isActive);
+            active.classList.toggle('hidden', !isActive);
+            if (hostQuiz) {
+                document.getElementById('host-quiz-live-question').textContent = hostQuiz.question;
+                document.getElementById('host-quiz-live-options').innerHTML = hostQuiz.options.map(option => `<li>${escapeHtml(option)}</li>`).join('');
+            }
+
+            const responses = Array.from(hostQuizResponses.values());
+            document.getElementById('host-quiz-roster-count').textContent = `${responses.length} response${responses.length === 1 ? '' : 's'}`;
+            if (!responses.length) {
+                roster.innerHTML = `<p class="py-3 text-center text-slate-400">${hostQuiz ? 'Waiting for learner responses...' : 'Start a quiz to collect answers.'}</p>`;
+                return;
+            }
+            roster.innerHTML = responses.sort((a, b) => String(a.learner_name || '').localeCompare(String(b.learner_name || ''))).map(response => `
+                <article class="rounded-xl border border-slate-700 bg-slate-800/80 p-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-white break-words">${escapeHtml(response.learner_name || 'Learner')}</p>
+                            <p class="text-[10px] text-slate-400">${escapeHtml(response.admission_number || 'No admission number')}</p>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2 py-1 text-[9px] font-bold ${response.forfeited ? 'bg-amber-400/20 text-amber-200' : response.saveError ? 'bg-red-500/20 text-red-200' : 'bg-green-500/20 text-green-200'}">${response.forfeited ? 'Forfeited' : response.saveError ? 'Save failed' : response.submissionStatus || 'Submitted'}</span>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-200 break-words">${response.forfeited ? 'Forfeited' : escapeHtml(response.answer || '—')}</p>
+                </article>
+            `).join('');
+        }
+
+        function persistHostQuizState() {
+            if (!activeHostedClass) return;
+            const key = `tggs-host-quiz:${activeHostedClass.room_id}`;
+            try {
+                if (hostQuiz) localStorage.setItem(key, JSON.stringify(hostQuiz));
+                else localStorage.removeItem(key);
+            } catch (_) {}
+        }
+
+        async function loadHostQuizResponses() {
+            if (!hostQuiz || !activeHostedClass) return;
+            setHostQuizStatus('Loading saved responses...', 'info');
+            try {
+                const { data, error } = await supabaseClient
+                    .from('class_quiz_responses')
+                    .select('*')
+                    .eq('room_id', activeHostedClass.room_id)
+                    .eq('quiz_id', hostQuiz.quizId)
+                    .order('submitted_at', { ascending: true });
+                if (error) throw error;
+                (data || []).forEach(row => {
+                    const response = { ...row, submissionStatus: row.forfeited ? 'Forfeited' : 'Submitted' };
+                    hostQuizResponses.set(String(row.learner_id), response);
+                });
+                renderHostQuiz();
+                setHostQuizStatus('Saved responses loaded.', 'success');
+            } catch (err) {
+                setHostQuizStatus(`Could not load saved responses: ${err.message}`, 'error');
+            }
+        }
+
+        function handleHostQuizResponse(payload) {
+            if (!hostQuiz || !activeHostedClass || !payload) return;
+            const payloadQuizId = payload.quizId ?? payload.quiz_id;
+            if (String(payloadQuizId || '') !== String(hostQuiz.quizId)) return;
+
+            const learnerId = payload.learner_id ?? payload.learnerId;
+            if (learnerId === null || learnerId === undefined || String(learnerId).trim() === '') {
+                setHostQuizStatus('Received a quiz response without learner_id; it cannot be saved.', 'error');
+                return;
+            }
+            const response = {
+                quiz_id: hostQuiz.quizId,
+                room_id: activeHostedClass.room_id,
+                learner_id: learnerId,
+                learner_name: payload.learner_name ?? payload.learnerName ?? 'Learner',
+                admission_number: payload.admission_number ?? payload.admissionNumber ?? '',
+                answer: payload.answer ?? '',
+                forfeited: Boolean(payload.forfeited),
+                submitted_at: payload.submitted_at || new Date().toISOString(),
+                submissionStatus: payload.forfeited ? 'Forfeited' : 'Saving...'
+            };
+            hostQuizResponses.set(String(learnerId), response);
+            renderHostQuiz();
+            persistHostQuizResponse(response);
+        }
+
+        async function persistHostQuizResponse(response) {
+            try {
+                const { error } = await supabaseClient
+                    .from('class_quiz_responses')
+                    .upsert({
+                        quiz_id: response.quiz_id,
+                        room_id: response.room_id,
+                        learner_id: response.learner_id,
+                        learner_name: response.learner_name,
+                        admission_number: response.admission_number,
+                        answer: response.answer,
+                        forfeited: response.forfeited,
+                        submitted_at: response.submitted_at
+                    }, { onConflict: 'quiz_id,learner_id' });
+                if (error) throw error;
+                const saved = hostQuizResponses.get(String(response.learner_id));
+                if (saved) {
+                    saved.submissionStatus = saved.forfeited ? 'Forfeited' : 'Submitted';
+                    saved.saveError = false;
+                }
+                renderHostQuiz();
+                setHostQuizStatus('Learner response saved.', 'success');
+            } catch (err) {
+                const current = hostQuizResponses.get(String(response.learner_id));
+                if (current) {
+                    current.submissionStatus = 'Save failed';
+                    current.saveError = true;
+                }
+                renderHostQuiz();
+                setHostQuizStatus(`Could not save learner response: ${err.message}`, 'error');
+            }
+        }
+
+        async function startHostQuiz(event) {
+            event.preventDefault();
+            if (!activeHostedClass || !hostChannel) {
+                setHostQuizStatus('The class room channel is not connected. Try again when it is live.', 'error');
+                return;
+            }
+            if (hostQuiz) {
+                setHostQuizStatus('End the current quiz before starting another.', 'error');
+                return;
+            }
+            const question = document.getElementById('host-quiz-question').value.trim();
+            const options = Array.from(document.querySelectorAll('#host-quiz-options input[name="quiz-option"]')).map(input => input.value.trim());
+            if (!question) {
+                setHostQuizStatus('Enter a question before starting the quiz.', 'error');
+                return;
+            }
+            if (options.length < 2 || options.length > 8 || options.some(option => !option)) {
+                setHostQuizStatus('Enter between 2 and 8 non-empty answer choices.', 'error');
+                return;
+            }
+            if (new Set(options.map(option => option.toLocaleLowerCase())).size !== options.length) {
+                setHostQuizStatus('Answer choices must be unique.', 'error');
+                return;
+            }
+
+            const quizId = globalThis.crypto?.randomUUID?.() || `quiz-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+            hostQuiz = { quizId, question, options };
+            hostQuizResponses = new Map();
+            renderHostQuiz();
+            persistHostQuizState();
+            const result = await hostChannel.send({ type: 'broadcast', event: 'quiz-start', payload: { quizId, question, options } });
+            if (result?.status && result.status !== 'ok') {
+                setHostQuizStatus(`Could not broadcast quiz start (${result.status}).`, 'error');
+                return;
+            }
+            setHostQuizStatus('Quiz started for this class.', 'success');
+            document.getElementById('host-quiz-form').reset();
+            document.getElementById('host-quiz-options').innerHTML = `
+                <input name="quiz-option" type="text" maxlength="300" required placeholder="Choice 1" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />
+                <input name="quiz-option" type="text" maxlength="300" required placeholder="Choice 2" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs outline-none focus:border-green-500" />`;
+        }
+
+        async function endHostQuiz() {
+            if (!hostQuiz) return;
+            const quizId = hostQuiz.quizId;
+            try {
+                const result = await hostChannel?.send({ type: 'broadcast', event: 'quiz-end', payload: { quizId } });
+                if (!result || (result.status && result.status !== 'ok')) {
+                    setHostQuizStatus(`Could not broadcast quiz end${result?.status ? ` (${result.status})` : ''}.`, 'error');
+                    return;
+                }
+                hostQuiz = null;
+                hostQuizResponses = new Map();
+                persistHostQuizState();
+                renderHostQuiz();
+                setHostQuizStatus('Quiz ended.', 'success');
+            } catch (err) {
+                setHostQuizStatus(`Could not end quiz: ${err.message}`, 'error');
+            }
         }
 
         function generateTeacherIdentifier(grade) {
@@ -1322,6 +1586,14 @@
             hostPinnedPeerId = null;
             hostParticipants = {};
             hostCalls = {};
+            hostQuiz = null;
+            hostQuizResponses = new Map();
+            try {
+                const savedQuiz = JSON.parse(localStorage.getItem(`tggs-host-quiz:${cls.room_id}`) || 'null');
+                if (savedQuiz?.quizId && savedQuiz?.question && Array.isArray(savedQuiz.options)) hostQuiz = savedQuiz;
+            } catch (_) {}
+            renderHostQuiz();
+            if (hostQuiz) loadHostQuizResponses();
 
             document.getElementById('host-classroom-stage').classList.remove('hidden');
             if (document.documentElement.requestFullscreen) {
@@ -1428,7 +1700,13 @@
                 .on('broadcast', { event: 'reaction' }, ({ payload }) => {
                     spawnHostFloatingEmoji(payload.emoji);
                 })
+                .on('broadcast', { event: 'quiz-response' }, ({ payload }) => {
+                    handleHostQuizResponse(payload);
+                })
                 .subscribe(async (status) => {
+                    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                        setHostQuizStatus(`Realtime room channel status: ${status}.`, 'error');
+                    }
                     if (status === 'SUBSCRIBED') {
                         await hostChannel.track({
                             role: 'teacher',
@@ -1436,6 +1714,9 @@
                             peerId: hostPeerId,
                             isScreenSharing: false
                         });
+                        if (hostQuiz) {
+                            await hostChannel.send({ type: 'broadcast', event: 'quiz-start', payload: { quizId: hostQuiz.quizId, question: hostQuiz.question, options: hostQuiz.options } });
+                        }
                     }
                 });
 
