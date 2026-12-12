@@ -1,0 +1,3000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teachers Studio • Create. Teach. Inspire. | TGGSoC</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts for Rich Educational Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'Georgia', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --canvas-w: 1920;
+            --canvas-h: 1080;
+            --grid-color: rgba(22, 163, 74, 0.14);
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+
+        /* 16:9 Logical 1920x1080 Stage & Scaled Wrapper */
+        .canvas-grid-overlay {
+            background-image:
+                linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .slide-element {
+            position: absolute;
+            cursor: move;
+            transform-origin: center center;
+        }
+        .slide-element.selected {
+            outline: 3px solid #16a34a;
+            outline-offset: 2px;
+        }
+        .slide-element.grouped-badge::after {
+            content: 'GROUP';
+            position: absolute;
+            top: -26px;
+            left: 0;
+            background: #15803d;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+
+        /* Resize & Rotation Handles */
+        .handle {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: #ffffff;
+            border: 3px solid #15803d;
+            border-radius: 50%;
+            z-index: 40;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        }
+        .handle-nw { top: -11px; left: -11px; cursor: nwse-resize; }
+        .handle-n  { top: -11px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+        .handle-ne { top: -11px; right: -11px; cursor: nesw-resize; }
+        .handle-e  { top: 50%; right: -11px; transform: translateY(-50%); cursor: ew-resize; }
+        .handle-se { bottom: -11px; right: -11px; cursor: nwse-resize; }
+        .handle-s  { bottom: -11px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+        .handle-sw { bottom: -11px; left: -11px; cursor: nesw-resize; }
+        .handle-w  { top: 50%; left: -11px; transform: translateY(-50%); cursor: ew-resize; }
+
+        .handle-rotate {
+            position: absolute;
+            top: -48px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 24px;
+            background: #15803d;
+            color: #ffffff;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            cursor: grab;
+            z-index: 45;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+        }
+        .handle-rotate::after {
+            content: '';
+            position: absolute;
+            top: 21px;
+            left: 50%;
+            width: 2px;
+            height: 24px;
+            background: #15803d;
+            transform: translateX(-50%);
+        }
+
+        /* Editable Text Node */
+        .editable-text-content {
+            width: 100%;
+            height: 100%;
+            outline: none;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+        .slide-element.editing-text {
+            cursor: text;
+            user-select: text;
+            outline: 3px dashed #0284c7;
+        }
+
+        /* Alignment Snap Guides */
+        .snap-guide-v {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ef4444;
+            z-index: 50;
+            pointer-events: none;
+        }
+        .snap-guide-h {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #ef4444;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        /* Print / PDF Export Styles */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #print-deck-container, #print-deck-container * {
+                visibility: visible !important;
+            }
+            #print-deck-container {
+                position: fixed !important;
+                inset: 0 !important;
+                display: block !important;
+                background: white !important;
+            }
+            .print-slide-page {
+                page-break-after: always;
+                width: 100vw;
+                height: 56.25vw;
+                position: relative;
+                overflow: hidden;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 h-screen flex flex-col">
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- Universal Modal Backdrop -->
+    <div id="studio-modal-backdrop" onclick="if(event.target === this) StudioUI.closeModal()"
+        class="fixed inset-0 z-[80] bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div id="studio-modal-card" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+            <!-- Modal content injected here -->
+        </div>
+    </div>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="image-upload-input" accept="image/*" class="hidden" />
+    <input type="file" id="image-replace-input" accept="image/*" class="hidden" />
+    <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" />
+
+    <!-- =========================================================================
+         1. TOP NAVIGATION BAR
+    ========================================================================== -->
+    <header class="h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30">
+        <!-- Left: Logo, Title & File Menu -->
+        <div class="flex items-center gap-2.5 min-w-0">
+            <a href="teachers.html" title="Back to Teachers Portal"
+                class="w-9 h-9 rounded-xl bg-green-700 hover:bg-green-800 text-white flex items-center justify-center shadow-xs shrink-0 transition">
+                <i data-lucide="presentation" class="w-5 h-5"></i>
+            </a>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-green-700 dark:text-green-400">Teachers Studio</span>
+                    <span class="hidden md:inline text-[11px] text-slate-400">Create. Teach. Inspire.</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="presentation-title-input" type="text" value="Untitled Lesson Presentation"
+                        aria-label="Presentation Title"
+                        class="text-sm font-bold text-slate-900 dark:text-white bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 px-1.5 py-0.5 rounded-md border border-transparent focus:border-green-600 outline-none truncate max-w-[180px] sm:max-w-[280px]" />
+                    <span id="save-status-badge" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full shrink-0">
+                        <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                        <span id="save-status-text">Saved</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: History, Insert Quick Bar & Layering -->
+        <div class="hidden xl:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700">
+            <button id="btn-undo" onclick="PresentationManager.undo()" title="Undo (Ctrl+Z)"
+                class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-40 transition">
+                <i data-lucide="undo-2" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-redo" onclick="PresentationManager.redo()" title="Redo (Ctrl+Y)"
+                class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-40 transition">
+                <i data-lucide="redo-2" class="w-4 h-4"></i>
+            </button>
+            <div class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-1"></div>
+            <button onclick="ElementManager.addTextPreset('title')" class="px-2.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Add Heading">
+                <i data-lucide="heading-1" class="w-3.5 h-3.5 text-green-700"></i> Title
+            </button>
+            <button onclick="ElementManager.addTextPreset('body')" class="px-2.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Add Text Box">
+                <i data-lucide="type" class="w-3.5 h-3.5 text-green-700"></i> Text
+            </button>
+            <button onclick="ElementManager.addTextPreset('bullets')" class="px-2.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Add Bullet List">
+                <i data-lucide="list" class="w-3.5 h-3.5 text-green-700"></i> List
+            </button>
+            <button onclick="StudioUI.openShapesModal()" class="px-2.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Insert Shape or Line">
+                <i data-lucide="shapes" class="w-3.5 h-3.5 text-green-700"></i> Shapes
+            </button>
+            <button onclick="document.getElementById('image-upload-input').click()" class="px-2.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Upload Image">
+                <i data-lucide="image" class="w-3.5 h-3.5 text-green-700"></i> Image
+            </button>
+            <button onclick="StudioUI.openIconsModal()" class="px-2.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Insert Lucide Icon">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-green-700"></i> Icons
+            </button>
+            <button onclick="StudioUI.openTemplatesModal()" class="px-2.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Educational Templates & Themes">
+                <i data-lucide="layout-template" class="w-3.5 h-3.5 text-green-700"></i> Templates
+            </button>
+        </div>
+
+        <!-- Right: Decks, Preview, Present, Export, Settings -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button onclick="StudioUI.openDecksManagerModal()" title="Open, Save, Duplicate or Create Presentations"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-green-700"></i>
+                <span class="hidden sm:inline">Decks</span>
+            </button>
+
+            <button onclick="PresentationViewer.open(false)" title="Preview Slide Show in Window"
+                class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-600 dark:text-slate-300"></i>
+                <span class="hidden md:inline">Preview</span>
+            </button>
+
+            <button onclick="PresentationViewer.open(true)" title="Present Fullscreen"
+                class="px-3.5 py-1.5 rounded-xl bg-green-700 hover:bg-green-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                <span>Present</span>
+            </button>
+
+            <button onclick="StudioUI.openExportModal()" title="Export Presentation (JSON, HTML, PDF)"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Export</span>
+            </button>
+
+            <button onclick="StudioUI.openSettingsModal()" title="Studio Settings & Theme"
+                class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Secondary Responsive Insert Strip for Tablet/Mobile -->
+    <div class="xl:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0">
+        <button onclick="PresentationManager.undo()" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i></button>
+        <button onclick="PresentationManager.redo()" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs"><i data-lucide="redo-2" class="w-3.5 h-3.5"></i></button>
+        <button onclick="ElementManager.addTextPreset('title')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold shrink-0">+ Title</button>
+        <button onclick="ElementManager.addTextPreset('body')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold shrink-0">+ Text</button>
+        <button onclick="StudioUI.openShapesModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold shrink-0">+ Shapes</button>
+        <button onclick="document.getElementById('image-upload-input').click()" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold shrink-0">+ Image</button>
+        <button onclick="StudioUI.openIconsModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold shrink-0">+ Icons</button>
+        <button onclick="StudioUI.openTemplatesModal()" class="px-2.5 py-1 rounded-lg bg-green-50 text-green-800 text-xs font-semibold shrink-0">Templates</button>
+    </div>
+
+    <!-- =========================================================================
+         2. MAIN 3-COLUMN WORKSPACE (Left Slides | Center Stage | Right Inspector)
+    ========================================================================== -->
+    <div class="flex-1 flex min-h-0 overflow-hidden">
+
+        <!-- LEFT SIDEBAR: SLIDE NAVIGATOR -->
+        <aside class="w-52 sm:w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20">
+            <div class="p-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1.5">
+                <button onclick="SlideManager.addBlankSlide()"
+                    class="flex-1 py-2 px-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>New Slide</span>
+                </button>
+                <button onclick="StudioUI.openTemplatesModal()" title="Add Slide from Educational Template"
+                    class="p-2 rounded-xl bg-green-50 hover:bg-green-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-green-800 dark:text-green-400 border border-green-200/80 dark:border-slate-700 transition">
+                    <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Slide Thumbnails List (Drag & Drop Reorderable) -->
+            <div id="slides-navigator-list" class="flex-1 overflow-y-auto p-2.5 space-y-2.5">
+                <!-- Thumbnails rendered dynamically -->
+            </div>
+
+            <!-- Lesson Metadata Quick Button -->
+            <div class="p-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900">
+                <button onclick="StudioUI.openLessonInfoModal()"
+                    class="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-green-500 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between transition">
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="book-open-check" class="w-3.5 h-3.5 text-green-700"></i>
+                        <span>Lesson Details</span>
+                    </span>
+                    <span id="lesson-grade-pill" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-green-800">G7</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- CENTRAL WORKSPACE: 1920x1080 CANVAS + ZOOM + SPEAKER NOTES -->
+        <main class="flex-1 flex flex-col min-w-0 bg-slate-100/90 dark:bg-slate-950 relative">
+            <!-- Canvas Context Action Bar (Layering, Grouping, Alignment) -->
+            <div class="h-10 bg-white/85 dark:bg-slate-900/90 backdrop-blur-xs border-b border-slate-200/80 dark:border-slate-800 px-3 flex items-center justify-between gap-2 text-xs shrink-0 overflow-x-auto">
+                <div class="flex items-center gap-1">
+                    <button onclick="ElementManager.duplicateSelected()" title="Duplicate (Ctrl+D)" class="px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 font-medium">
+                        <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i> Duplicate
+                    </button>
+                    <button onclick="ElementManager.deleteSelected()" title="Delete (Del)" class="px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-950/50 text-red-600 flex items-center gap-1 font-medium">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+                    </button>
+                    <div class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1"></div>
+                    <button onclick="ElementManager.changeLayer('forward')" title="Bring Forward" class="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="ElementManager.changeLayer('backward')" title="Send Backward" class="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="ElementManager.changeLayer('front')" title="Bring to Front" class="px-1.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold">
+                        Front
+                    </button>
+                    <button onclick="ElementManager.changeLayer('back')" title="Send to Back" class="px-1.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold">
+                        Back
+                    </button>
+                    <div class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1"></div>
+                    <button onclick="ElementManager.groupSelected()" title="Group Selected Elements" class="px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold">
+                        Group
+                    </button>
+                    <button onclick="ElementManager.ungroupSelected()" title="Ungroup Elements" class="px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold">
+                        Ungroup
+                    </button>
+                </div>
+
+                <!-- Grid Toggle & Zoom Controls -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="btn-toggle-grid" onclick="CanvasEditor.toggleGrid()" title="Toggle Alignment Grid"
+                        class="px-2 py-1 rounded-lg bg-green-50 text-green-800 border border-green-200 text-[11px] font-semibold flex items-center gap-1">
+                        <i data-lucide="grid" class="w-3 h-3"></i> Grid
+                    </button>
+                    <button onclick="CanvasEditor.adjustZoom(-0.1)" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800" title="Zoom Out">
+                        <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="CanvasEditor.fitToViewport()" id="zoom-level-label" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px] font-semibold" title="Fit Slide to Screen">
+                        Fit
+                    </button>
+                    <button onclick="CanvasEditor.adjustZoom(0.1)" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800" title="Zoom In">
+                        <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Stage Viewport -->
+            <div id="canvas-viewport" class="flex-1 overflow-auto flex items-center justify-center p-3 sm:p-5 relative">
+                <div id="canvas-scale-container" class="relative flex items-center justify-center shrink-0">
+                    <div id="canvas-scale-wrapper" class="relative shadow-2xl rounded-md overflow-hidden bg-white transition-transform duration-75 shrink-0"
+                        style="width: 1920px; height: 1080px; transform-origin: top left; position: absolute; top: 0; left: 0;">
+                        <!-- 1920 x 1080 Logical Slide Surface -->
+                        <div id="slide-canvas" class="w-full h-full relative overflow-hidden">
+                            <!-- Slide elements injected here -->
+                        </div>
+                        <!-- Optional Grid Overlay -->
+                        <div id="canvas-grid-layer" class="canvas-grid-overlay inset-0 absolute pointer-events-none"></div>
+                        <!-- Smart Snap Guides -->
+                        <div id="snap-guide-v" class="snap-guide-v hidden" style="left: 960px;"></div>
+                        <div id="snap-guide-h" class="snap-guide-h hidden" style="top: 540px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Collapsible Speaker Notes Drawer (Teacher-Only) -->
+            <div class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shrink-0">
+                <div class="px-4 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-green-700"></i>
+                        Speaker Notes (Private to Teacher)
+                    </span>
+                    <button onclick="StudioUI.toggleNotesDrawer()" id="btn-toggle-notes" class="text-[11px] font-semibold text-green-700 hover:underline">
+                        Hide Notes
+                    </button>
+                </div>
+                <div id="speaker-notes-body" class="p-2.5">
+                    <textarea id="speaker-notes-textarea" rows="2" placeholder="Add teaching cues, questions to ask students, or timing reminders for this slide..."
+                        class="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-green-600 resize-none"></textarea>
+                </div>
+            </div>
+        </main>
+
+        <!-- RIGHT SIDEBAR: CONTEXTUAL PROPERTIES INSPECTOR -->
+        <aside class="w-72 sm:w-80 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20">
+            <div class="h-10 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <span id="inspector-header-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Slide Properties
+                </span>
+                <span id="inspector-selection-badge" class="text-[11px] font-semibold text-green-700 dark:text-green-400">
+                    Canvas
+                </span>
+            </div>
+
+            <div id="properties-inspector-body" class="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+                <!-- Contextual controls rendered dynamically -->
+            </div>
+        </aside>
+    </div>
+
+    <!-- =========================================================================
+         3. FULLSCREEN / PREVIEW PRESENTATION VIEWER (Student-Facing Mode)
+    ========================================================================== -->
+    <div id="presentation-viewer-overlay" class="fixed inset-0 z-[100] bg-black hidden flex-col items-center justify-center overflow-hidden">
+        <!-- Scaled 1920x1080 Presentation Stage -->
+        <div id="viewer-stage-wrapper" class="relative overflow-hidden shadow-2xl" style="width: 1920px; height: 1080px; transform-origin: center center;">
+            <div id="viewer-slide-canvas" class="w-full h-full relative overflow-hidden"></div>
+        </div>
+
+        <!-- Floating Toolbar Show Button (when toolbar is hidden) -->
+        <button id="viewer-show-toolbar-btn" onclick="PresentationViewer.toggleToolbar(true)"
+            class="hidden fixed bottom-4 right-4 z-[110] px-3 py-2 rounded-xl bg-slate-900/75 hover:bg-slate-800 text-white/90 text-xs font-semibold backdrop-blur-md border border-white/15 transition">
+            Show Controls
+        </button>
+
+        <!-- Presenter Control Bar (Can be hidden during live class) -->
+        <div id="viewer-control-bar"
+            class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[110] bg-slate-900/90 text-white backdrop-blur-md border border-white/15 px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3">
+            <button onclick="PresentationViewer.prev()" class="p-2 rounded-xl hover:bg-white/15 transition" title="Previous Slide (Left Arrow)">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <span id="viewer-slide-counter" class="font-mono text-xs font-bold px-2">1 / 1</span>
+            <button onclick="PresentationViewer.next()" class="p-2 rounded-xl hover:bg-white/15 transition" title="Next Slide (Right Arrow / Space)">
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+
+            <div class="w-px h-5 bg-white/20"></div>
+
+            <button onclick="PresentationViewer.togglePresenterNotes()" id="viewer-notes-toggle"
+                class="px-2.5 py-1.5 rounded-xl hover:bg-white/15 text-xs font-semibold flex items-center gap-1.5 transition" title="Toggle Speaker Notes">
+                <i data-lucide="sticky-note" class="w-4 h-4 text-green-400"></i>
+                <span>Notes</span>
+            </button>
+
+            <button onclick="PresentationViewer.toggleFullscreen()" class="p-2 rounded-xl hover:bg-white/15 transition" title="Toggle Fullscreen">
+                <i data-lucide="maximize" class="w-4 h-4"></i>
+            </button>
+
+            <button onclick="PresentationViewer.toggleToolbar(false)" class="px-2.5 py-1.5 rounded-xl hover:bg-white/15 text-xs font-semibold text-slate-300 transition" title="Hide Toolbar">
+                Hide Bar
+            </button>
+
+            <button onclick="PresentationViewer.close()" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-bold transition" title="Exit Presentation (Esc)">
+                Exit
+            </button>
+        </div>
+
+        <!-- Optional Presenter Notes Overlay Card -->
+        <div id="viewer-notes-card" class="hidden fixed top-5 right-5 z-[110] w-80 max-w-[90vw] bg-slate-900/92 text-white border border-white/15 rounded-2xl p-4 shadow-2xl backdrop-blur-md">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                <span class="text-xs font-bold uppercase tracking-wider text-green-400">Speaker Notes</span>
+                <button onclick="PresentationViewer.togglePresenterNotes(false)" class="text-slate-400 hover:text-white text-sm font-bold">&times;</button>
+            </div>
+            <p id="viewer-notes-text" class="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto"></p>
+        </div>
+    </div>
+
+    <!-- Hidden Print Deck Container for PDF Export -->
+    <div id="print-deck-container" class="hidden"></div>
+
+    <!-- =========================================================================
+         MODULAR APPLICATION ARCHITECTURE
+         1. ThemeManager
+         2. StorageManager
+         3. PresentationManager
+         4. SlideManager
+         5. ElementManager
+         6. CanvasEditor
+         7. PropertiesInspector
+         8. PresentationViewer
+         9. ExportManager
+         10. StudioUI
+    ========================================================================== -->
+    <script>
+        /* -------------------------------------------------------------------------
+           UTILITIES
+        ------------------------------------------------------------------------- */
+        const Utils = {
+            uid(prefix = 'id') {
+                return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+            },
+            deepClone(obj) {
+                return JSON.parse(JSON.stringify(obj));
+            },
+            clamp(val, min, max) {
+                return Math.max(min, Math.min(max, val));
+            },
+            escapeHtml(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            },
+            toast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                const styles = {
+                    success: 'bg-green-800 text-white border-green-600',
+                    error: 'bg-red-700 text-white border-red-500',
+                    info: 'bg-slate-900 text-white border-slate-700'
+                };
+                el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold ${styles[type] || styles.info}`;
+                el.textContent = message;
+                container.appendChild(el);
+                setTimeout(() => {
+                    el.style.opacity = '0';
+                    el.style.transition = 'opacity 0.2s ease';
+                    setTimeout(() => el.remove(), 220);
+                }, 3000);
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           1. THEME MANAGER & EDUCATIONAL TEMPLATES
+        ------------------------------------------------------------------------- */
+        const ThemeManager = {
+            themes: [
+                {
+                    id: 'green-garden',
+                    name: 'Green Garden Academic',
+                    primary: '#15803d',
+                    secondary: '#dcfce7',
+                    accent: '#16a34a',
+                    text: '#0f172a',
+                    mutedText: '#475569',
+                    bg: '#ffffff',
+                    gradient: 'linear-gradient(135deg, #f0fdf4 0%, #ffffff 65%, #dcfce7 100%)',
+                    headingFont: 'Plus Jakarta Sans',
+                    bodyFont: 'Inter'
+                },
+                {
+                    id: 'science-lab',
+                    name: 'STEM & Science Lab',
+                    primary: '#0369a1',
+                    secondary: '#e0f2fe',
+                    accent: '#0284c7',
+                    text: '#0f172a',
+                    mutedText: '#334155',
+                    bg: '#f8fafc',
+                    gradient: 'linear-gradient(135deg, #e0f2fe 0%, #f8fafc 60%, #dbeafe 100%)',
+                    headingFont: 'Plus Jakarta Sans',
+                    bodyFont: 'Inter'
+                },
+                {
+                    id: 'humanities-warm',
+                    name: 'History & Literature',
+                    primary: '#92400e',
+                    secondary: '#fef3c7',
+                    accent: '#b45309',
+                    text: '#1c1917',
+                    mutedText: '#57534e',
+                    bg: '#fffbeb',
+                    gradient: 'linear-gradient(135deg, #fef3c7 0%, #fffbeb 70%, #fde68a 100%)',
+                    headingFont: 'Merriweather',
+                    bodyFont: 'Inter'
+                },
+                {
+                    id: 'midnight-chalkboard',
+                    name: 'Midnight Classroom',
+                    primary: '#4ade80',
+                    secondary: '#1e293b',
+                    accent: '#22c55e',
+                    text: '#f8fafc',
+                    mutedText: '#cbd5e1',
+                    bg: '#0f172a',
+                    gradient: 'linear-gradient(135deg, #064e3b 0%, #0f172a 60%, #1e293b 100%)',
+                    headingFont: 'Plus Jakarta Sans',
+                    bodyFont: 'Inter'
+                }
+            ],
+
+            palettes: [
+                '#15803d', '#16a34a', '#22c55e', '#dcfce7',
+                '#0369a1', '#0284c7', '#e0f2fe', '#7c3aed',
+                '#b45309', '#f59e0b', '#fef3c7', '#dc2626',
+                '#0f172a', '#475569', '#cbd5e1', '#ffffff'
+            ],
+
+            getTheme(themeId) {
+                return this.themes.find(t => t.id === themeId) || this.themes[0];
+            },
+
+            applyThemeToPresentation(themeId) {
+                const theme = this.getTheme(themeId);
+                PresentationManager.state.themeId = theme.id;
+                PresentationManager.state.slides.forEach(slide => {
+                    slide.background = { type: 'gradient', color: theme.bg, gradient: theme.gradient };
+                    slide.elements.forEach(el => {
+                        if (el.type === 'text') {
+                            el.fontFamily = el.role === 'heading' ? theme.headingFont : theme.bodyFont;
+                            el.color = el.role === 'heading' ? theme.primary : theme.text;
+                        } else if (el.type === 'shape') {
+                            el.fill = theme.secondary;
+                            el.borderColor = theme.primary;
+                        } else if (el.type === 'icon') {
+                            el.color = theme.primary;
+                        }
+                    });
+                });
+                PresentationManager.commitHistory('Applied theme');
+            },
+
+            templates: [
+                {
+                    id: 'intro-lesson',
+                    name: 'Introduction Slide',
+                    category: 'Core Lesson',
+                    description: 'Bold lesson title, subject badge, and teacher introduction.',
+                    build(theme) {
+                        return {
+                            id: Utils.uid('slide'),
+                            background: { type: 'gradient', color: theme.bg, gradient: theme.gradient },
+                            notes: 'Welcome learners to today’s lesson. Review prior knowledge before moving to objectives.',
+                            elements: [
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 120, y: 140, width: 320, height: 64, fill: theme.primary, borderColor: theme.primary, borderWidth: 0, borderRadius: 32, opacity: 1, rotation: 0, shadow: false },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'GRADE 7 • LESSON', x: 140, y: 154, width: 280, height: 42, fontFamily: theme.bodyFont, fontSize: 24, fontWeight: '700', italic: false, underline: false, align: 'center', color: '#ffffff', highlight: 'transparent', lineHeight: 1.2, letterSpacing: 2 },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Introduction to Ecosystems & Habitats', x: 120, y: 250, width: 1150, height: 220, fontFamily: theme.headingFont, fontSize: 84, fontWeight: '800', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.15, letterSpacing: -1 },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Exploring living organisms, food chains, and environmental balance in our community.', x: 120, y: 500, width: 1050, height: 120, fontFamily: theme.bodyFont, fontSize: 36, fontWeight: '400', italic: false, underline: false, align: 'left', color: theme.mutedText, highlight: 'transparent', lineHeight: 1.4, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 1340, y: 200, width: 440, height: 640, fill: theme.secondary, borderColor: theme.primary, borderWidth: 4, borderRadius: 36, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'icon', iconName: 'sprout', x: 1450, y: 390, width: 220, height: 220, color: theme.primary, rotation: 0, opacity: 1 }
+                            ]
+                        };
+                    }
+                },
+                {
+                    id: 'learning-objectives',
+                    name: 'Learning Objectives',
+                    category: 'Core Lesson',
+                    description: 'Structured lesson goals for learners at the start of class.',
+                    build(theme) {
+                        return {
+                            id: Utils.uid('slide'),
+                            background: { type: 'solid', color: theme.bg, gradient: theme.gradient },
+                            notes: 'Read each learning objective aloud and ask students what they already know.',
+                            elements: [
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Today’s Learning Objectives', x: 120, y: 90, width: 1300, height: 100, fontFamily: theme.headingFont, fontSize: 64, fontWeight: '800', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 120, y: 230, width: 1680, height: 210, fill: theme.secondary, borderColor: theme.primary, borderWidth: 2, borderRadius: 24, opacity: 1, rotation: 0, shadow: false },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: '1. Define key scientific terms and explain core concepts clearly.\n2. Analyze real-world classroom examples and identify patterns.\n3. Solve practice exercises collaboratively with accuracy.', x: 170, y: 265, width: 1580, height: 160, fontFamily: theme.bodyFont, fontSize: 34, fontWeight: '500', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.45, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 120, y: 490, width: 810, height: 440, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 24, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Key Vocabulary', x: 165, y: 530, width: 700, height: 70, fontFamily: theme.headingFont, fontSize: 40, fontWeight: '700', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: '• Hypothesis\n• Observation\n• Variable\n• Conclusion', x: 165, y: 620, width: 700, height: 260, fontFamily: theme.bodyFont, fontSize: 32, fontWeight: '400', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.5, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 990, y: 490, width: 810, height: 440, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 24, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Success Criteria', x: 1035, y: 530, width: 700, height: 70, fontFamily: theme.headingFont, fontSize: 40, fontWeight: '700', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: '✓ I can explain the concept in my own words.\n✓ I can complete the check-for-understanding quiz.', x: 1035, y: 620, width: 700, height: 260, fontFamily: theme.bodyFont, fontSize: 32, fontWeight: '400', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.5, letterSpacing: 0 }
+                            ]
+                        };
+                    }
+                },
+                {
+                    id: 'science-lesson',
+                    name: 'Science Lesson & Diagram',
+                    category: 'STEM',
+                    description: 'Two-column scientific explanation with cycle/process flow.',
+                    build(theme) {
+                        return {
+                            id: Utils.uid('slide'),
+                            background: { type: 'gradient', color: theme.bg, gradient: theme.gradient },
+                            notes: 'Walk through each stage of the scientific process from left to right.',
+                            elements: [
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Science Lab: The Water Cycle', x: 110, y: 80, width: 1500, height: 95, fontFamily: theme.headingFont, fontSize: 64, fontWeight: '800', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 120, y: 270, width: 460, height: 320, fill: '#ffffff', borderColor: theme.primary, borderWidth: 4, borderRadius: 28, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: '1. Evaporation', x: 150, y: 310, width: 400, height: 65, fontFamily: theme.headingFont, fontSize: 38, fontWeight: '700', italic: false, underline: false, align: 'center', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Solar heat warms rivers, lakes, and oceans, turning liquid water into water vapor.', x: 150, y: 390, width: 400, height: 160, fontFamily: theme.bodyFont, fontSize: 28, fontWeight: '400', italic: false, underline: false, align: 'center', color: theme.text, highlight: 'transparent', lineHeight: 1.4, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'line', lineType: 'arrow', x: 600, y: 430, width: 110, height: 12, color: theme.primary, strokeWidth: 8, rotation: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 730, y: 270, width: 460, height: 320, fill: '#ffffff', borderColor: theme.primary, borderWidth: 4, borderRadius: 28, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: '2. Condensation', x: 760, y: 310, width: 400, height: 65, fontFamily: theme.headingFont, fontSize: 38, fontWeight: '700', italic: false, underline: false, align: 'center', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Rising vapor cools high in the atmosphere and condenses into tiny cloud droplets.', x: 760, y: 390, width: 400, height: 160, fontFamily: theme.bodyFont, fontSize: 28, fontWeight: '400', italic: false, underline: false, align: 'center', color: theme.text, highlight: 'transparent', lineHeight: 1.4, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'line', lineType: 'arrow', x: 1210, y: 430, width: 110, height: 12, color: theme.primary, strokeWidth: 8, rotation: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 1340, y: 270, width: 460, height: 320, fill: '#ffffff', borderColor: theme.primary, borderWidth: 4, borderRadius: 28, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: '3. Precipitation', x: 1370, y: 310, width: 400, height: 65, fontFamily: theme.headingFont, fontSize: 38, fontWeight: '700', italic: false, underline: false, align: 'center', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Heavy droplets fall back to Earth as rain, replenishing soil and freshwater bodies.', x: 1370, y: 390, width: 400, height: 160, fontFamily: theme.bodyFont, fontSize: 28, fontWeight: '400', italic: false, underline: false, align: 'center', color: theme.text, highlight: 'transparent', lineHeight: 1.4, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 120, y: 670, width: 1680, height: 240, fill: theme.secondary, borderColor: theme.primary, borderWidth: 2, borderRadius: 24, opacity: 1, rotation: 0, shadow: false },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Classroom Inquiry Question: How does forest cover affect local rainfall and soil moisture?', x: 170, y: 745, width: 1580, height: 100, fontFamily: theme.bodyFont, fontSize: 34, fontWeight: '700', italic: false, underline: false, align: 'center', color: theme.text, highlight: 'transparent', lineHeight: 1.3, letterSpacing: 0 }
+                            ]
+                        };
+                    }
+                },
+                {
+                    id: 'math-lesson',
+                    name: 'Mathematics Problem & Solution',
+                    category: 'STEM',
+                    description: 'Step-by-step worked example and practice problem layout.',
+                    build(theme) {
+                        return {
+                            id: Utils.uid('slide'),
+                            background: { type: 'solid', color: theme.bg, gradient: theme.gradient },
+                            notes: 'Have students attempt the problem in their notebooks for 2 minutes before revealing Step 3.',
+                            elements: [
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Mathematics: Linear Equations', x: 110, y: 80, width: 1500, height: 95, fontFamily: theme.headingFont, fontSize: 64, fontWeight: '800', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 110, y: 220, width: 780, height: 720, fill: theme.secondary, borderColor: theme.primary, borderWidth: 3, borderRadius: 28, opacity: 1, rotation: 0, shadow: false },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Worked Example', x: 160, y: 265, width: 680, height: 70, fontFamily: theme.headingFont, fontSize: 42, fontWeight: '700', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Solve for x:\n\n3x + 7 = 28\n\nStep 1: Subtract 7 from both sides\n3x = 28 - 7\n3x = 21\n\nStep 2: Divide both sides by 3\nx = 7', x: 160, y: 355, width: 680, height: 530, fontFamily: 'JetBrains Mono', fontSize: 32, fontWeight: '600', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.4, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 950, y: 220, width: 860, height: 720, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 28, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Your Turn (Class Practice)', x: 1000, y: 265, width: 760, height: 70, fontFamily: theme.headingFont, fontSize: 42, fontWeight: '700', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Solve each equation and share your answer in chat:\n\nA) 4x - 5 = 19\n\nB) 2(x + 3) = 18\n\nC) 5x + 12 = 2x + 30', x: 1000, y: 370, width: 760, height: 480, fontFamily: theme.bodyFont, fontSize: 34, fontWeight: '500', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.45, letterSpacing: 0 }
+                            ]
+                        };
+                    }
+                },
+                {
+                    id: 'history-geo',
+                    name: 'History & Geography Timeline',
+                    category: 'Humanities',
+                    description: 'Chronological milestones or regional comparison layout.',
+                    build(theme) {
+                        return {
+                            id: Utils.uid('slide'),
+                            background: { type: 'gradient', color: theme.bg, gradient: theme.gradient },
+                            notes: 'Discuss how geography shaped trade routes and early settlements.',
+                            elements: [
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Geography & History: East African Trade Routes', x: 110, y: 80, width: 1700, height: 95, fontFamily: theme.headingFont, fontSize: 58, fontWeight: '800', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'line', lineType: 'solid', x: 150, y: 520, width: 1620, height: 10, color: theme.primary, strokeWidth: 8, rotation: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 140, y: 230, width: 480, height: 240, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 20, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Coastal City-States\nMombasa, Kilwa, and Lamu served as bustling Indian Ocean ports.', x: 170, y: 260, width: 420, height: 180, fontFamily: theme.bodyFont, fontSize: 28, fontWeight: '500', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.4, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 720, y: 570, width: 480, height: 240, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 20, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Monsoon Winds\nSeasonal winds enabled predictable sea voyages across the ocean.', x: 750, y: 600, width: 420, height: 180, fontFamily: theme.bodyFont, fontSize: 28, fontWeight: '500', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.4, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 1300, y: 230, width: 480, height: 240, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 20, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'Cultural Exchange\nDevelopment of Kiswahili language, architecture, and commerce.', x: 1330, y: 260, width: 420, height: 180, fontFamily: theme.bodyFont, fontSize: 28, fontWeight: '500', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.4, letterSpacing: 0 }
+                            ]
+                        };
+                    }
+                },
+                {
+                    id: 'language-lesson',
+                    name: 'Language & Comprehension',
+                    category: 'Languages',
+                    description: 'Reading passage and grammar/comprehension analysis.',
+                    build(theme) {
+                        return {
+                            id: Utils.uid('slide'),
+                            background: { type: 'solid', color: theme.bg, gradient: theme.gradient },
+                            notes: 'Invite two learners to read the passage aloud before discussing the questions.',
+                            elements: [
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'English & Kiswahili: Reading Comprehension', x: 110, y: 80, width: 1700, height: 95, fontFamily: theme.headingFont, fontSize: 60, fontWeight: '800', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 110, y: 210, width: 960, height: 740, fill: theme.secondary, borderColor: theme.primary, borderWidth: 2, borderRadius: 28, opacity: 1, rotation: 0, shadow: false },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: '“Every morning at dawn, the mist lifted gently over the green hills, revealing rows of young acacia trees planted by the students of Green Garden School...”\n\nFocus on descriptive adjectives, imagery, and sentence structure.', x: 160, y: 270, width: 860, height: 620, fontFamily: 'Merriweather', fontSize: 34, fontWeight: '400', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.55, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 1120, y: 210, width: 690, height: 740, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 28, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Discussion Prompts', x: 1165, y: 260, width: 600, height: 70, fontFamily: theme.headingFont, fontSize: 40, fontWeight: '700', italic: false, underline: false, align: 'left', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: '1. Identify three descriptive phrases in the passage.\n\n2. What mood does the setting create?\n\n3. Rewrite the opening sentence using a simile.', x: 1165, y: 360, width: 600, height: 520, fontFamily: theme.bodyFont, fontSize: 31, fontWeight: '500', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.45, letterSpacing: 0 }
+                            ]
+                        };
+                    }
+                },
+                {
+                    id: 'quiz-slide',
+                    name: 'Interactive Class Quiz',
+                    category: 'Assessment',
+                    description: 'Multiple-choice check for understanding with A/B/C/D cards.',
+                    build(theme) {
+                        return {
+                            id: Utils.uid('slide'),
+                            background: { type: 'gradient', color: theme.bg, gradient: theme.gradient },
+                            notes: 'Correct Answer: B. Ask learners to type A, B, C, or D in the classroom chat!',
+                            elements: [
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 120, y: 80, width: 280, height: 58, fill: theme.primary, borderColor: theme.primary, borderWidth: 0, borderRadius: 28, opacity: 1, rotation: 0, shadow: false },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'QUICK QUIZ', x: 135, y: 92, width: 250, height: 38, fontFamily: theme.bodyFont, fontSize: 24, fontWeight: '800', italic: false, underline: false, align: 'center', color: '#ffffff', highlight: 'transparent', lineHeight: 1.2, letterSpacing: 2 },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Which organelle is responsible for photosynthesis in plant cells?', x: 120, y: 170, width: 1680, height: 140, fontFamily: theme.headingFont, fontSize: 54, fontWeight: '800', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 120, y: 360, width: 800, height: 240, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 24, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'A. Mitochondria', x: 170, y: 445, width: 700, height: 70, fontFamily: theme.bodyFont, fontSize: 38, fontWeight: '700', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 1000, y: 360, width: 800, height: 240, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 24, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'B. Chloroplast', x: 1050, y: 445, width: 700, height: 70, fontFamily: theme.bodyFont, fontSize: 38, fontWeight: '700', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 120, y: 650, width: 800, height: 240, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 24, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'C. Nucleus', x: 170, y: 735, width: 700, height: 70, fontFamily: theme.bodyFont, fontSize: 38, fontWeight: '700', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 1000, y: 650, width: 800, height: 240, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 24, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: 'D. Ribosome', x: 1050, y: 735, width: 700, height: 70, fontFamily: theme.bodyFont, fontSize: 38, fontWeight: '700', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 }
+                            ]
+                        };
+                    }
+                },
+                {
+                    id: 'summary-thankyou',
+                    name: 'Lesson Summary & Thank You',
+                    category: 'Closing',
+                    description: 'Key takeaways, homework assignment, and closing message.',
+                    build(theme) {
+                        return {
+                            id: Utils.uid('slide'),
+                            background: { type: 'gradient', color: theme.bg, gradient: theme.gradient },
+                            notes: 'Remind students of homework submission deadline before ending the live room.',
+                            elements: [
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Lesson Summary & Homework', x: 120, y: 110, width: 1680, height: 110, fontFamily: theme.headingFont, fontSize: 68, fontWeight: '800', italic: false, underline: false, align: 'center', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'shape', shapeType: 'roundRect', x: 220, y: 270, width: 1480, height: 440, fill: '#ffffff', borderColor: theme.primary, borderWidth: 3, borderRadius: 32, opacity: 1, rotation: 0, shadow: true },
+                                { id: Utils.uid('el'), type: 'text', role: 'body', text: '• Key Takeaway 1: Core principles mastered during today’s session.\n• Key Takeaway 2: Practical applications observed in examples.\n• Homework Assignment: Complete Exercise 4B in your workbook before next class.', x: 280, y: 330, width: 1360, height: 320, fontFamily: theme.bodyFont, fontSize: 34, fontWeight: '500', italic: false, underline: false, align: 'left', color: theme.text, highlight: 'transparent', lineHeight: 1.55, letterSpacing: 0 },
+                                { id: Utils.uid('el'), type: 'text', role: 'heading', text: 'Thank You for Participating! • The Green Garden Schools', x: 120, y: 790, width: 1680, height: 80, fontFamily: theme.headingFont, fontSize: 38, fontWeight: '700', italic: false, underline: false, align: 'center', color: theme.primary, highlight: 'transparent', lineHeight: 1.2, letterSpacing: 0 }
+                            ]
+                        };
+                    }
+                }
+            ]
+        };
+
+        /* -------------------------------------------------------------------------
+           2. STORAGE MANAGER (LocalStorage + Supabase-ready JSON Schema)
+        ------------------------------------------------------------------------- */
+        const StorageManager = {
+            INDEX_KEY: 'tggsoc_studio_decks_index',
+            DECK_PREFIX: 'tggsoc_studio_deck_',
+            SETTINGS_KEY: 'tggsoc_studio_settings',
+
+            getIndex() {
+                try {
+                    return JSON.parse(localStorage.getItem(this.INDEX_KEY)) || [];
+                } catch (_) {
+                    return [];
+                }
+            },
+
+            saveIndex(list) {
+                localStorage.setItem(this.INDEX_KEY, JSON.stringify(list));
+            },
+
+            savePresentation(deck) {
+                if (!deck || !deck.id) return;
+                deck.updatedAt = new Date().toISOString();
+                localStorage.setItem(this.DECK_PREFIX + deck.id, JSON.stringify(deck));
+
+                const index = this.getIndex();
+                const existingIdx = index.findIndex(item => item.id === deck.id);
+                const meta = {
+                    id: deck.id,
+                    title: deck.title || 'Untitled Presentation',
+                    subject: deck.metadata?.subject || 'General',
+                    grade: deck.metadata?.grade || '7',
+                    slideCount: deck.slides?.length || 0,
+                    updatedAt: deck.updatedAt
+                };
+
+                if (existingIdx >= 0) {
+                    index[existingIdx] = meta;
+                } else {
+                    index.unshift(meta);
+                }
+                this.saveIndex(index);
+            },
+
+            loadPresentation(deckId) {
+                try {
+                    const raw = localStorage.getItem(this.DECK_PREFIX + deckId);
+                    return raw ? JSON.parse(raw) : null;
+                } catch (_) {
+                    return null;
+                }
+            },
+
+            deletePresentation(deckId) {
+                localStorage.removeItem(this.DECK_PREFIX + deckId);
+                const index = this.getIndex().filter(item => item.id !== deckId);
+                this.saveIndex(index);
+            },
+
+            loadSettings() {
+                try {
+                    return JSON.parse(localStorage.getItem(this.SETTINGS_KEY)) || {
+                        darkMode: false,
+                        showGrid: true,
+                        snapToGrid: true,
+                        autoSave: true
+                    };
+                } catch (_) {
+                    return { darkMode: false, showGrid: true, snapToGrid: true, autoSave: true };
+                }
+            },
+
+            saveSettings(settings) {
+                localStorage.setItem(this.SETTINGS_KEY, JSON.stringify(settings));
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           3. PRESENTATION MANAGER (Independent Data Model + Undo/Redo History)
+        ------------------------------------------------------------------------- */
+        const PresentationManager = {
+            state: null,
+            activeSlideIndex: 0,
+            selectedElementIds: [],
+            clipboard: [],
+            history: [],
+            historyIndex: -1,
+            autoSaveTimer: null,
+
+            createNewPresentation(title = 'Untitled Lesson Presentation', subject = 'Science', grade = '7') {
+                const theme = ThemeManager.getTheme('green-garden');
+                const introSlide = ThemeManager.templates[0].build(theme);
+                const deck = {
+                    schemaVersion: '1.0',
+                    platform: 'TGGSoC Teachers Studio',
+                    id: Utils.uid('deck'),
+                    title,
+                    themeId: theme.id,
+                    metadata: {
+                        subject,
+                        grade,
+                        objectives: 'Understand core lesson concepts and apply them in class activities.'
+                    },
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString(),
+                    slides: [introSlide]
+                };
+                this.loadDeckObject(deck, true);
+                return deck;
+            },
+
+            loadDeckObject(deck, saveImmediately = true) {
+                this.state = Utils.deepClone(deck);
+                if (!this.state.slides || !this.state.slides.length) {
+                    this.state.slides = [SlideManager.createEmptySlideObject()];
+                }
+                this.activeSlideIndex = 0;
+                this.selectedElementIds = [];
+                this.history = [Utils.deepClone(this.state)];
+                this.historyIndex = 0;
+
+                document.getElementById('presentation-title-input').value = this.state.title;
+                document.getElementById('lesson-grade-pill').textContent = `G${this.state.metadata?.grade || '7'}`;
+
+                if (saveImmediately) {
+                    StorageManager.savePresentation(this.state);
+                }
+                this.renderAll();
+            },
+
+            getActiveSlide() {
+                return this.state.slides[this.activeSlideIndex] || this.state.slides[0];
+            },
+
+            commitHistory(reason = '') {
+                const snapshot = Utils.deepClone(this.state);
+                this.history = this.history.slice(0, this.historyIndex + 1);
+                this.history.push(snapshot);
+                if (this.history.length > 40) {
+                    this.history.shift();
+                } else {
+                    this.historyIndex++;
+                }
+
+                this.triggerSave();
+                this.renderAll();
+            },
+
+            undo() {
+                if (this.historyIndex <= 0) return;
+                this.historyIndex--;
+                this.state = Utils.deepClone(this.history[this.historyIndex]);
+                this.activeSlideIndex = Utils.clamp(this.activeSlideIndex, 0, this.state.slides.length - 1);
+                this.selectedElementIds = [];
+                this.triggerSave();
+                this.renderAll();
+                Utils.toast('Undid last action', 'info');
+            },
+
+            redo() {
+                if (this.historyIndex >= this.history.length - 1) return;
+                this.historyIndex++;
+                this.state = Utils.deepClone(this.history[this.historyIndex]);
+                this.activeSlideIndex = Utils.clamp(this.activeSlideIndex, 0, this.state.slides.length - 1);
+                this.selectedElementIds = [];
+                this.triggerSave();
+                this.renderAll();
+                Utils.toast('Redid action', 'info');
+            },
+
+            triggerSave() {
+                const statusText = document.getElementById('save-status-text');
+                statusText.textContent = 'Saving...';
+                clearTimeout(this.autoSaveTimer);
+                this.autoSaveTimer = setTimeout(() => {
+                    StorageManager.savePresentation(this.state);
+                    statusText.textContent = 'Saved';
+                }, 250);
+            },
+
+            updateHistoryButtons() {
+                const undoBtn = document.getElementById('btn-undo');
+                const redoBtn = document.getElementById('btn-redo');
+                if (undoBtn) undoBtn.disabled = this.historyIndex <= 0;
+                if (redoBtn) redoBtn.disabled = this.historyIndex >= this.history.length - 1;
+            },
+
+            renderAll() {
+                this.updateHistoryButtons();
+                SlideManager.renderNavigator();
+                CanvasEditor.renderSlide();
+                PropertiesInspector.render();
+                const slide = this.getActiveSlide();
+                document.getElementById('speaker-notes-textarea').value = slide.notes || '';
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           4. SLIDE MANAGER (Add, Duplicate, Delete, Reorder, Thumbnails)
+        ------------------------------------------------------------------------- */
+        const SlideManager = {
+            draggedSlideIndex: null,
+
+            createEmptySlideObject() {
+                const theme = ThemeManager.getTheme(PresentationManager.state?.themeId || 'green-garden');
+                return {
+                    id: Utils.uid('slide'),
+                    background: { type: 'solid', color: theme.bg, gradient: theme.gradient },
+                    notes: '',
+                    elements: [
+                        {
+                            id: Utils.uid('el'),
+                            type: 'text',
+                            role: 'heading',
+                            text: 'Click to edit slide title',
+                            x: 140,
+                            y: 110,
+                            width: 1640,
+                            height: 110,
+                            fontFamily: theme.headingFont,
+                            fontSize: 64,
+                            fontWeight: '800',
+                            italic: false,
+                            underline: false,
+                            align: 'left',
+                            color: theme.primary,
+                            highlight: 'transparent',
+                            lineHeight: 1.2,
+                            letterSpacing: 0,
+                            rotation: 0,
+                            opacity: 1
+                        },
+                        {
+                            id: Utils.uid('el'),
+                            type: 'text',
+                            role: 'body',
+                            text: 'Add key points, explanations, diagrams, or images here to engage your learners.',
+                            x: 140,
+                            y: 260,
+                            width: 1640,
+                            height: 220,
+                            fontFamily: theme.bodyFont,
+                            fontSize: 36,
+                            fontWeight: '400',
+                            italic: false,
+                            underline: false,
+                            align: 'left',
+                            color: theme.text,
+                            highlight: 'transparent',
+                            lineHeight: 1.45,
+                            letterSpacing: 0,
+                            rotation: 0,
+                            opacity: 1
+                        }
+                    ]
+                };
+            },
+
+            addBlankSlide() {
+                const newSlide = this.createEmptySlideObject();
+                PresentationManager.state.slides.splice(PresentationManager.activeSlideIndex + 1, 0, newSlide);
+                PresentationManager.activeSlideIndex++;
+                PresentationManager.selectedElementIds = [];
+                PresentationManager.commitHistory('Added slide');
+            },
+
+            addSlideFromTemplate(templateId) {
+                const tpl = ThemeManager.templates.find(t => t.id === templateId);
+                if (!tpl) return;
+                const theme = ThemeManager.getTheme(PresentationManager.state.themeId);
+                const newSlide = tpl.build(theme);
+                PresentationManager.state.slides.splice(PresentationManager.activeSlideIndex + 1, 0, newSlide);
+                PresentationManager.activeSlideIndex++;
+                PresentationManager.selectedElementIds = [];
+                PresentationManager.commitHistory(`Added ${tpl.name}`);
+                Utils.toast(`Inserted "${tpl.name}" slide`);
+            },
+
+            duplicateSlide(index) {
+                const source = PresentationManager.state.slides[index];
+                if (!source) return;
+                const copy = Utils.deepClone(source);
+                copy.id = Utils.uid('slide');
+                copy.elements.forEach(el => (el.id = Utils.uid('el')));
+                PresentationManager.state.slides.splice(index + 1, 0, copy);
+                PresentationManager.activeSlideIndex = index + 1;
+                PresentationManager.selectedElementIds = [];
+                PresentationManager.commitHistory('Duplicated slide');
+            },
+
+            deleteSlide(index) {
+                if (PresentationManager.state.slides.length <= 1) {
+                    Utils.toast('A presentation must have at least one slide.', 'error');
+                    return;
+                }
+                PresentationManager.state.slides.splice(index, 1);
+                PresentationManager.activeSlideIndex = Utils.clamp(PresentationManager.activeSlideIndex, 0, PresentationManager.state.slides.length - 1);
+                PresentationManager.selectedElementIds = [];
+                PresentationManager.commitHistory('Deleted slide');
+            },
+
+            selectSlide(index) {
+                PresentationManager.activeSlideIndex = index;
+                PresentationManager.selectedElementIds = [];
+                PresentationManager.renderAll();
+            },
+
+            renderNavigator() {
+                const listEl = document.getElementById('slides-navigator-list');
+                const slides = PresentationManager.state.slides;
+
+                listEl.innerHTML = slides.map((slide, idx) => {
+                    const isActive = idx === PresentationManager.activeSlideIndex;
+                    const bgStyle = slide.background?.type === 'gradient'
+                        ? `background: ${slide.background.gradient};`
+                        : `background-color: ${slide.background?.color || '#ffffff'};`;
+
+                    return `
+                        <div draggable="true"
+                            ondragstart="SlideManager.handleDragStart(event, ${idx})"
+                            ondragover="SlideManager.handleDragOver(event)"
+                            ondrop="SlideManager.handleDrop(event, ${idx})"
+                            onclick="SlideManager.selectSlide(${idx})"
+                            class="group relative rounded-xl p-1.5 border-2 cursor-pointer transition ${isActive ? 'border-green-600 bg-green-50/70 dark:bg-green-950/30 shadow-xs' : 'border-slate-200 dark:border-slate-800 hover:border-green-400 bg-white dark:bg-slate-900'}">
+                            <div class="flex items-center justify-between mb-1 px-1">
+                                <span class="text-[11px] font-bold ${isActive ? 'text-green-800 dark:text-green-400' : 'text-slate-500'}">${idx + 1}</span>
+                                <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                                    <button onclick="event.stopPropagation(); SlideManager.duplicateSlide(${idx})" title="Duplicate Slide"
+                                        class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                        <i data-lucide="copy" class="w-3 h-3"></i>
+                                    </button>
+                                    <button onclick="event.stopPropagation(); SlideManager.deleteSlide(${idx})" title="Delete Slide"
+                                        class="p-1 rounded hover:bg-red-100 text-red-600">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- Mini 16:9 Thumbnail Preview -->
+                            <div class="w-full aspect-video rounded-lg overflow-hidden border border-slate-200/80 dark:border-slate-700 relative" style="${bgStyle}">
+                                <div style="width: 1920px; height: 1080px; transform: scale(0.098); transform-origin: top left; pointer-events: none; position: relative;">
+                                    ${CanvasEditor.buildElementsHtml(slide.elements, false)}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                lucide.createIcons();
+            },
+
+            handleDragStart(event, idx) {
+                this.draggedSlideIndex = idx;
+                event.dataTransfer.effectAllowed = 'move';
+            },
+            handleDragOver(event) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+            },
+            handleDrop(event, targetIdx) {
+                event.preventDefault();
+                if (this.draggedSlideIndex === null || this.draggedSlideIndex === targetIdx) return;
+                const slides = PresentationManager.state.slides;
+                const [moved] = slides.splice(this.draggedSlideIndex, 1);
+                slides.splice(targetIdx, 0, moved);
+                PresentationManager.activeSlideIndex = targetIdx;
+                this.draggedSlideIndex = null;
+                PresentationManager.commitHistory('Reordered slides');
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           5. ELEMENT MANAGER (Create, Select, Group, Layer, Copy/Paste, Nudging)
+        ------------------------------------------------------------------------- */
+        const ElementManager = {
+            getSelectedElements() {
+                const slide = PresentationManager.getActiveSlide();
+                return slide.elements.filter(el => PresentationManager.selectedElementIds.includes(el.id));
+            },
+
+            selectElement(id, additive = false) {
+                const slide = PresentationManager.getActiveSlide();
+                const target = slide.elements.find(e => e.id === id);
+                if (!target) return;
+
+                // If element belongs to a group, select all siblings in that group
+                const idsToSelect = target.groupId
+                    ? slide.elements.filter(e => e.groupId === target.groupId).map(e => e.id)
+                    : [id];
+
+                if (additive) {
+                    const set = new Set(PresentationManager.selectedElementIds);
+                    idsToSelect.forEach(itemId => {
+                        if (set.has(itemId)) set.delete(itemId);
+                        else set.add(itemId);
+                    });
+                    PresentationManager.selectedElementIds = Array.from(set);
+                } else {
+                    PresentationManager.selectedElementIds = idsToSelect;
+                }
+
+                CanvasEditor.renderSlide();
+                PropertiesInspector.render();
+            },
+
+            clearSelection() {
+                if (PresentationManager.selectedElementIds.length === 0) return;
+                PresentationManager.selectedElementIds = [];
+                CanvasEditor.renderSlide();
+                PropertiesInspector.render();
+            },
+
+            addTextPreset(kind) {
+                const theme = ThemeManager.getTheme(PresentationManager.state.themeId);
+                const presets = {
+                    title: {
+                        role: 'heading',
+                        text: 'Lesson Heading',
+                        x: 260, y: 180, width: 1400, height: 120,
+                        fontFamily: theme.headingFont, fontSize: 72, fontWeight: '800', color: theme.primary
+                    },
+                    subtitle: {
+                        role: 'body',
+                        text: 'Subtitle or Lesson Topic Overview',
+                        x: 260, y: 320, width: 1400, height: 90,
+                        fontFamily: theme.bodyFont, fontSize: 40, fontWeight: '600', color: theme.mutedText
+                    },
+                    body: {
+                        role: 'body',
+                        text: 'Double-click to edit paragraph text. Explain concepts clearly for your students.',
+                        x: 320, y: 420, width: 1280, height: 200,
+                        fontFamily: theme.bodyFont, fontSize: 34, fontWeight: '400', color: theme.text
+                    },
+                    bullets: {
+                        role: 'body',
+                        text: '• First key learning point\n• Second important concept\n• Third classroom takeaway',
+                        x: 320, y: 420, width: 1280, height: 260,
+                        fontFamily: theme.bodyFont, fontSize: 34, fontWeight: '500', color: theme.text
+                    },
+                    numbered: {
+                        role: 'body',
+                        text: '1. Step one in the procedure\n2. Step two in the analysis\n3. Final conclusion',
+                        x: 320, y: 420, width: 1280, height: 260,
+                        fontFamily: theme.bodyFont, fontSize: 34, fontWeight: '500', color: theme.text
+                    }
+                };
+                const p = presets[kind] || presets.body;
+                const newEl = {
+                    id: Utils.uid('el'),
+                    type: 'text',
+                    italic: false,
+                    underline: false,
+                    align: 'left',
+                    highlight: 'transparent',
+                    lineHeight: 1.35,
+                    letterSpacing: 0,
+                    rotation: 0,
+                    opacity: 1,
+                    ...p
+                };
+                PresentationManager.getActiveSlide().elements.push(newEl);
+                PresentationManager.selectedElementIds = [newEl.id];
+                PresentationManager.commitHistory('Added text');
+            },
+
+            addShape(shapeType) {
+                const theme = ThemeManager.getTheme(PresentationManager.state.themeId);
+                const newEl = {
+                    id: Utils.uid('el'),
+                    type: 'shape',
+                    shapeType,
+                    x: 710,
+                    y: 340,
+                    width: 500,
+                    height: 360,
+                    fill: theme.secondary,
+                    borderColor: theme.primary,
+                    borderWidth: 4,
+                    borderRadius: shapeType === 'roundRect' ? 28 : 0,
+                    opacity: 1,
+                    rotation: 0,
+                    shadow: false,
+                    polygonSides: 6
+                };
+                PresentationManager.getActiveSlide().elements.push(newEl);
+                PresentationManager.selectedElementIds = [newEl.id];
+                PresentationManager.commitHistory(`Added ${shapeType}`);
+            },
+
+            addLine(lineType = 'solid') {
+                const theme = ThemeManager.getTheme(PresentationManager.state.themeId);
+                const newEl = {
+                    id: Utils.uid('el'),
+                    type: 'line',
+                    lineType,
+                    x: 660,
+                    y: 520,
+                    width: 600,
+                    height: 24,
+                    color: theme.primary,
+                    strokeWidth: 8,
+                    rotation: 0,
+                    opacity: 1
+                };
+                PresentationManager.getActiveSlide().elements.push(newEl);
+                PresentationManager.selectedElementIds = [newEl.id];
+                PresentationManager.commitHistory(`Added ${lineType} line`);
+            },
+
+            addImageFromDataUrl(dataUrl) {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = 820;
+                    const ratio = img.height / img.width || 0.65;
+                    const width = Math.min(maxW, img.width || 640);
+                    const height = Math.round(width * ratio);
+
+                    const newEl = {
+                        id: Utils.uid('el'),
+                        type: 'image',
+                        src: dataUrl,
+                        x: Math.round((1920 - width) / 2),
+                        y: Math.round((1080 - height) / 2),
+                        width,
+                        height,
+                        aspectRatio: width / height,
+                        borderRadius: 16,
+                        borderColor: '#15803d',
+                        borderWidth: 0,
+                        shadow: true,
+                        opacity: 1,
+                        rotation: 0,
+                        crop: { top: 0, right: 0, bottom: 0, left: 0 }
+                    };
+                    PresentationManager.getActiveSlide().elements.push(newEl);
+                    PresentationManager.selectedElementIds = [newEl.id];
+                    PresentationManager.commitHistory('Inserted image');
+                };
+                img.src = dataUrl;
+            },
+
+            addIcon(iconName) {
+                const theme = ThemeManager.getTheme(PresentationManager.state.themeId);
+                const newEl = {
+                    id: Utils.uid('el'),
+                    type: 'icon',
+                    iconName,
+                    x: 860,
+                    y: 440,
+                    width: 200,
+                    height: 200,
+                    color: theme.primary,
+                    opacity: 1,
+                    rotation: 0
+                };
+                PresentationManager.getActiveSlide().elements.push(newEl);
+                PresentationManager.selectedElementIds = [newEl.id];
+                PresentationManager.commitHistory(`Inserted icon ${iconName}`);
+            },
+
+            duplicateSelected() {
+                const selected = this.getSelectedElements();
+                if (!selected.length) return;
+                const slide = PresentationManager.getActiveSlide();
+                const newIds = [];
+                selected.forEach(el => {
+                    const copy = Utils.deepClone(el);
+                    copy.id = Utils.uid('el');
+                    copy.x += 40;
+                    copy.y += 40;
+                    delete copy.groupId;
+                    slide.elements.push(copy);
+                    newIds.push(copy.id);
+                });
+                PresentationManager.selectedElementIds = newIds;
+                PresentationManager.commitHistory('Duplicated elements');
+            },
+
+            deleteSelected() {
+                if (!PresentationManager.selectedElementIds.length) return;
+                const slide = PresentationManager.getActiveSlide();
+                slide.elements = slide.elements.filter(el => !PresentationManager.selectedElementIds.includes(el.id));
+                PresentationManager.selectedElementIds = [];
+                PresentationManager.commitHistory('Deleted elements');
+            },
+
+            copySelected() {
+                const selected = this.getSelectedElements();
+                if (!selected.length) return;
+                PresentationManager.clipboard = Utils.deepClone(selected);
+                Utils.toast(`Copied ${selected.length} element(s)`, 'info');
+            },
+
+            pasteClipboard() {
+                if (!PresentationManager.clipboard.length) return;
+                const slide = PresentationManager.getActiveSlide();
+                const newIds = [];
+                PresentationManager.clipboard.forEach(item => {
+                    const copy = Utils.deepClone(item);
+                    copy.id = Utils.uid('el');
+                    copy.x += 45;
+                    copy.y += 45;
+                    delete copy.groupId;
+                    slide.elements.push(copy);
+                    newIds.push(copy.id);
+                });
+                PresentationManager.selectedElementIds = newIds;
+                PresentationManager.commitHistory('Pasted elements');
+            },
+
+            groupSelected() {
+                if (PresentationManager.selectedElementIds.length < 2) {
+                    Utils.toast('Shift+Click 2 or more elements to group them.', 'info');
+                    return;
+                }
+                const gid = Utils.uid('grp');
+                this.getSelectedElements().forEach(el => (el.groupId = gid));
+                PresentationManager.commitHistory('Grouped elements');
+                Utils.toast('Elements grouped');
+            },
+
+            ungroupSelected() {
+                const selected = this.getSelectedElements();
+                if (!selected.length) return;
+                selected.forEach(el => delete el.groupId);
+                PresentationManager.commitHistory('Ungrouped elements');
+                Utils.toast('Elements ungrouped', 'info');
+            },
+
+            changeLayer(direction) {
+                const slide = PresentationManager.getActiveSlide();
+                const ids = PresentationManager.selectedElementIds;
+                if (!ids.length) return;
+
+                if (direction === 'front') {
+                    const moving = slide.elements.filter(e => ids.includes(e.id));
+                    const rest = slide.elements.filter(e => !ids.includes(e.id));
+                    slide.elements = [...rest, ...moving];
+                } else if (direction === 'back') {
+                    const moving = slide.elements.filter(e => ids.includes(e.id));
+                    const rest = slide.elements.filter(e => !ids.includes(e.id));
+                    slide.elements = [...moving, ...rest];
+                } else if (direction === 'forward') {
+                    for (let i = slide.elements.length - 2; i >= 0; i--) {
+                        if (ids.includes(slide.elements[i].id) && !ids.includes(slide.elements[i + 1].id)) {
+                            [slide.elements[i], slide.elements[i + 1]] = [slide.elements[i + 1], slide.elements[i]];
+                        }
+                    }
+                } else if (direction === 'backward') {
+                    for (let i = 1; i < slide.elements.length; i++) {
+                        if (ids.includes(slide.elements[i].id) && !ids.includes(slide.elements[i - 1].id)) {
+                            [slide.elements[i], slide.elements[i - 1]] = [slide.elements[i - 1], slide.elements[i]];
+                        }
+                    }
+                }
+                PresentationManager.commitHistory(`Layer ${direction}`);
+            },
+
+            nudgeSelected(dx, dy) {
+                const selected = this.getSelectedElements();
+                if (!selected.length) return;
+                selected.forEach(el => {
+                    el.x = Math.round(el.x + dx);
+                    el.y = Math.round(el.y + dy);
+                });
+                CanvasEditor.renderSlide();
+                PropertiesInspector.render();
+                PresentationManager.triggerSave();
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           6. CANVAS EDITOR (Rendering, Dragging, 8-Handle Resizing, Rotating, Snap)
+        ------------------------------------------------------------------------- */
+        const CanvasEditor = {
+            zoom: 0.48,
+            isEditingTextId: null,
+            interaction: null,
+
+            fitToViewport() {
+                const viewport = document.getElementById('canvas-viewport');
+                if (!viewport) return;
+                const style = window.getComputedStyle(viewport);
+                const padX = parseFloat(style.paddingLeft || '24') + parseFloat(style.paddingRight || '24');
+                const padY = parseFloat(style.paddingTop || '24') + parseFloat(style.paddingBottom || '24');
+                const availW = Math.max(260, viewport.clientWidth - padX);
+                const availH = Math.max(160, viewport.clientHeight - padY);
+                const scaleX = availW / 1920;
+                const scaleY = availH / 1080;
+                this.zoom = Utils.clamp(Math.min(scaleX, scaleY), 0.12, 1.5);
+                this.applyZoomTransform();
+            },
+
+            adjustZoom(delta) {
+                this.zoom = Utils.clamp(this.zoom + delta, 0.12, 1.8);
+                this.applyZoomTransform();
+            },
+
+            applyZoomTransform() {
+                const container = document.getElementById('canvas-scale-container');
+                const wrapper = document.getElementById('canvas-scale-wrapper');
+                if (container) {
+                    container.style.width = `${Math.round(1920 * this.zoom)}px`;
+                    container.style.height = `${Math.round(1080 * this.zoom)}px`;
+                }
+                wrapper.style.transform = `scale(${this.zoom})`;
+                document.getElementById('zoom-level-label').textContent = `${Math.round(this.zoom * 100)}%`;
+            },
+
+            toggleGrid() {
+                const settings = StorageManager.loadSettings();
+                settings.showGrid = !settings.showGrid;
+                StorageManager.saveSettings(settings);
+                document.getElementById('canvas-grid-layer').classList.toggle('hidden', !settings.showGrid);
+            },
+
+            renderSlide() {
+                const slide = PresentationManager.getActiveSlide();
+                const canvas = document.getElementById('slide-canvas');
+
+                if (slide.background?.type === 'gradient') {
+                    canvas.style.background = slide.background.gradient;
+                } else {
+                    canvas.style.background = slide.background?.color || '#ffffff';
+                }
+
+                canvas.innerHTML = this.buildElementsHtml(slide.elements, true);
+                lucide.createIcons();
+            },
+
+            buildElementsHtml(elements, interactive = true) {
+                return elements.map(el => {
+                    const isSelected = interactive && PresentationManager.selectedElementIds.includes(el.id);
+                    const isEditing = interactive && this.isEditingTextId === el.id;
+                    const opacity = el.opacity !== undefined ? el.opacity : 1;
+                    const rot = el.rotation || 0;
+                    const baseStyle = `left:${el.x}px; top:${el.y}px; width:${el.width}px; height:${el.height}px; opacity:${opacity}; transform:rotate(${rot}deg);`;
+
+                    let innerHtml = '';
+
+                    if (el.type === 'text') {
+                        const textStyle = `
+                            font-family: '${el.fontFamily || 'Inter'}', sans-serif;
+                            font-size: ${el.fontSize || 32}px;
+                            font-weight: ${el.fontWeight || '400'};
+                            font-style: ${el.italic ? 'italic' : 'normal'};
+                            text-decoration: ${el.underline ? 'underline' : 'none'};
+                            text-align: ${el.align || 'left'};
+                            color: ${el.color || '#0f172a'};
+                            background-color: ${el.highlight || 'transparent'};
+                            line-height: ${el.lineHeight || 1.35};
+                            letter-spacing: ${el.letterSpacing || 0}px;
+                            padding: 12px 16px;
+                            border-radius: 8px;
+                        `;
+                        innerHtml = `<div class="editable-text-content" ${isEditing ? 'contenteditable="true"' : ''}
+                            data-el-id="${el.id}"
+                            onblur="CanvasEditor.finishTextEdit('${el.id}', this)"
+                            style="${textStyle}">${Utils.escapeHtml(el.text)}</div>`;
+                    } else if (el.type === 'shape') {
+                        innerHtml = this.buildShapeSvg(el);
+                    } else if (el.type === 'line') {
+                        innerHtml = this.buildLineSvg(el);
+                    } else if (el.type === 'image') {
+                        const crop = el.crop || { top: 0, right: 0, bottom: 0, left: 0 };
+                        const clipPath = `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}%)`;
+                        const shadowCss = el.shadow ? 'box-shadow: 0 18px 38px rgba(0,0,0,0.22);' : '';
+                        const borderCss = el.borderWidth ? `border: ${el.borderWidth}px solid ${el.borderColor || '#15803d'};` : '';
+                        innerHtml = `<img src="${el.src}" alt="Slide visual" draggable="false"
+                            style="width:100%; height:100%; object-fit:cover; border-radius:${el.borderRadius || 0}px; clip-path:${clipPath}; ${shadowCss} ${borderCss}" />`;
+                    } else if (el.type === 'icon') {
+                        innerHtml = `<div class="w-full h-full flex items-center justify-center" style="color:${el.color || '#15803d'};">
+                            <i data-lucide="${Utils.escapeHtml(el.iconName || 'sparkles')}" style="width:100%; height:100%; stroke-width:2;"></i>
+                        </div>`;
+                    }
+
+                    const handlesHtml = (isSelected && !isEditing) ? `
+                        <div class="handle handle-nw" data-handle="nw"></div>
+                        <div class="handle handle-n" data-handle="n"></div>
+                        <div class="handle handle-ne" data-handle="ne"></div>
+                        <div class="handle handle-e" data-handle="e"></div>
+                        <div class="handle handle-se" data-handle="se"></div>
+                        <div class="handle handle-s" data-handle="s"></div>
+                        <div class="handle handle-sw" data-handle="sw"></div>
+                        <div class="handle handle-w" data-handle="w"></div>
+                        <div class="handle-rotate" data-handle="rotate" title="Drag to Rotate">
+                            <i data-lucide="rotate-cw" class="w-3 h-3"></i>
+                        </div>
+                    ` : '';
+
+                    return `
+                        <div class="slide-element ${isSelected ? 'selected' : ''} ${isEditing ? 'editing-text' : ''} ${el.groupId && isSelected ? 'grouped-badge' : ''}"
+                            data-element-id="${el.id}"
+                            style="${baseStyle}">
+                            ${innerHtml}
+                            ${handlesHtml}
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            buildShapeSvg(el) {
+                const w = Math.max(10, el.width);
+                const h = Math.max(10, el.height);
+                const sw = el.borderWidth || 0;
+                const fill = el.fill || '#dcfce7';
+                const stroke = el.borderColor || '#15803d';
+                const shadowStyle = el.shadow ? 'filter: drop-shadow(0 14px 24px rgba(0,0,0,0.18));' : '';
+
+                let shapeTag = '';
+                switch (el.shapeType) {
+                    case 'circle':
+                    case 'ellipse':
+                        shapeTag = `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${Math.max(1, w / 2 - sw)}" ry="${Math.max(1, h / 2 - sw)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+                        break;
+                    case 'triangle':
+                        shapeTag = `<polygon points="${w / 2},${sw} ${w - sw},${h - sw} ${sw},${h - sw}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />`;
+                        break;
+                    case 'diamond':
+                        shapeTag = `<polygon points="${w / 2},${sw} ${w - sw},${h / 2} ${w / 2},${h - sw} ${sw},${h / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />`;
+                        break;
+                    case 'star': {
+                        const cx = w / 2, cy = h / 2, spikes = 5;
+                        const outerR = Math.min(w, h) / 2 - sw;
+                        const innerR = outerR * 0.45;
+                        let pts = [];
+                        for (let i = 0; i < spikes * 2; i++) {
+                            const r = i % 2 === 0 ? outerR : innerR;
+                            const angle = (Math.PI / spikes) * i - Math.PI / 2;
+                            pts.push(`${cx + Math.cos(angle) * r},${cy + Math.sin(angle) * r}`);
+                        }
+                        shapeTag = `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />`;
+                        break;
+                    }
+                    case 'arrow':
+                        shapeTag = `<polygon points="${sw},${h * 0.28} ${w * 0.62},${h * 0.28} ${w * 0.62},${sw} ${w - sw},${h / 2} ${w * 0.62},${h - sw} ${w * 0.62},${h * 0.72} ${sw},${h * 0.72}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />`;
+                        break;
+                    case 'speech':
+                        shapeTag = `<path d="M ${sw + 24} ${sw} H ${w - sw - 24} Q ${w - sw} ${sw} ${w - sw} ${sw + 24} V ${h * 0.74} Q ${w - sw} ${h * 0.74 + 24} ${w - sw - 24} ${h * 0.74 + 24} H ${w * 0.36} L ${w * 0.2} ${h - sw} L ${w * 0.24} ${h * 0.74 + 24} H ${sw + 24} Q ${sw} ${h * 0.74 + 24} ${sw} ${h * 0.74} V ${sw + 24} Q ${sw} ${sw} ${sw + 24} ${sw} Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+                        break;
+                    case 'polygon': {
+                        const sides = Utils.clamp(el.polygonSides || 6, 3, 12);
+                        const cx = w / 2, cy = h / 2;
+                        const rx = w / 2 - sw, ry = h / 2 - sw;
+                        const pts = [];
+                        for (let i = 0; i < sides; i++) {
+                            const a = (2 * Math.PI * i) / sides - Math.PI / 2;
+                            pts.push(`${cx + rx * Math.cos(a)},${cy + ry * Math.sin(a)}`);
+                        }
+                        shapeTag = `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />`;
+                        break;
+                    }
+                    default: {
+                        const rx = el.shapeType === 'roundRect' ? (el.borderRadius || 24) : (el.borderRadius || 0);
+                        shapeTag = `<rect x="${sw / 2}" y="${sw / 2}" width="${Math.max(1, w - sw)}" height="${Math.max(1, h - sw)}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+                    }
+                }
+                return `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="${shadowStyle}">${shapeTag}</svg>`;
+            },
+
+            buildLineSvg(el) {
+                const w = Math.max(20, el.width);
+                const h = Math.max(12, el.height);
+                const cy = h / 2;
+                const sw = el.strokeWidth || 6;
+                const color = el.color || '#15803d';
+                const dash = el.lineType === 'dashed' ? 'stroke-dasharray="22,14"' : el.lineType === 'dotted' ? 'stroke-dasharray="6,12"' : '';
+                const endX = el.lineType === 'arrow' ? Math.max(10, w - sw * 3) : w - 4;
+                const arrowHead = el.lineType === 'arrow'
+                    ? `<polygon points="${w - 2},${cy} ${w - sw * 3.5},${Math.max(2, cy - sw * 2.2)} ${w - sw * 3.5},${Math.min(h - 2, cy + sw * 2.2)}" fill="${color}" />`
+                    : '';
+
+                return `
+                    <svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+                        <line x1="4" y1="${cy}" x2="${endX}" y2="${cy}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" ${dash} />
+                        ${arrowHead}
+                    </svg>
+                `;
+            },
+
+            finishTextEdit(elId, domNode) {
+                const slide = PresentationManager.getActiveSlide();
+                const el = slide.elements.find(e => e.id === elId);
+                if (el) {
+                    el.text = domNode.innerText;
+                }
+                this.isEditingTextId = null;
+                PresentationManager.commitHistory('Edited text');
+            },
+
+            bindEvents() {
+                const canvas = document.getElementById('slide-canvas');
+                const viewport = document.getElementById('canvas-viewport');
+
+                // Deselect when clicking empty canvas area
+                viewport.addEventListener('mousedown', (e) => {
+                    if (e.target === viewport || e.target === canvas || e.target.id === 'canvas-scale-wrapper') {
+                        if (this.isEditingTextId) {
+                            const activeNode = canvas.querySelector(`[data-el-id="${this.isEditingTextId}"]`);
+                            if (activeNode) activeNode.blur();
+                        }
+                        ElementManager.clearSelection();
+                    }
+                });
+
+                // Element selection, drag, resize, rotate
+                canvas.addEventListener('mousedown', (e) => {
+                    const handleEl = e.target.closest('[data-handle]');
+                    const elementEl = e.target.closest('[data-element-id]');
+
+                    if (!elementEl) return;
+                    const elId = elementEl.getAttribute('data-element-id');
+                    if (this.isEditingTextId === elId) return;
+
+                    e.stopPropagation();
+
+                    if (!PresentationManager.selectedElementIds.includes(elId)) {
+                        ElementManager.selectElement(elId, e.shiftKey);
+                    }
+
+                    const slide = PresentationManager.getActiveSlide();
+                    const primaryEl = slide.elements.find(item => item.id === elId);
+                    if (!primaryEl) return;
+
+                    const handleType = handleEl ? handleEl.getAttribute('data-handle') : 'move';
+                    const startSnapshot = Utils.deepClone(ElementManager.getSelectedElements());
+
+                    this.interaction = {
+                        mode: handleType,
+                        primaryId: elId,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        startSnapshot,
+                        primaryStart: Utils.deepClone(primaryEl),
+                        moved: false
+                    };
+                });
+
+                // Double-click text to edit inline
+                canvas.addEventListener('dblclick', (e) => {
+                    const elementEl = e.target.closest('[data-element-id]');
+                    if (!elementEl) return;
+                    const elId = elementEl.getAttribute('data-element-id');
+                    const el = PresentationManager.getActiveSlide().elements.find(item => item.id === elId);
+                    if (el && el.type === 'text') {
+                        this.isEditingTextId = elId;
+                        this.renderSlide();
+                        const editable = canvas.querySelector(`[data-el-id="${elId}"]`);
+                        if (editable) {
+                            editable.focus();
+                            document.execCommand('selectAll', false, null);
+                        }
+                    }
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!this.interaction) return;
+                    const { mode, startX, startY, startSnapshot, primaryStart, primaryId } = this.interaction;
+                    const dx = (e.clientX - startX) / this.zoom;
+                    const dy = (e.clientY - startY) / this.zoom;
+
+                    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                        this.interaction.moved = true;
+                    }
+
+                    const slide = PresentationManager.getActiveSlide();
+                    const snapV = document.getElementById('snap-guide-v');
+                    const snapH = document.getElementById('snap-guide-h');
+                    snapV.classList.add('hidden');
+                    snapH.classList.add('hidden');
+
+                    if (mode === 'move') {
+                        startSnapshot.forEach(orig => {
+                            const target = slide.elements.find(item => item.id === orig.id);
+                            if (!target) return;
+                            let nextX = Math.round(orig.x + dx);
+                            let nextY = Math.round(orig.y + dy);
+
+                            // Smart center alignment snapping on primary element
+                            if (orig.id === primaryId) {
+                                const centerX = nextX + target.width / 2;
+                                const centerY = nextY + target.height / 2;
+                                if (Math.abs(centerX - 960) < 14) {
+                                    nextX = Math.round(960 - target.width / 2);
+                                    snapV.classList.remove('hidden');
+                                }
+                                if (Math.abs(centerY - 540) < 14) {
+                                    nextY = Math.round(540 - target.height / 2);
+                                    snapH.classList.remove('hidden');
+                                }
+                            }
+                            target.x = nextX;
+                            target.y = nextY;
+                        });
+                    } else if (mode === 'rotate') {
+                        const target = slide.elements.find(item => item.id === primaryId);
+                        if (target) {
+                            const rect = document.getElementById('canvas-scale-wrapper').getBoundingClientRect();
+                            const cx = rect.left + (primaryStart.x + primaryStart.width / 2) * this.zoom;
+                            const cy = rect.top + (primaryStart.y + primaryStart.height / 2) * this.zoom;
+                            const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
+                            target.rotation = Math.round((angle + 360) % 360);
+                        }
+                    } else {
+                        // Resize handle (nw, n, ne, e, se, s, sw, w)
+                        const target = slide.elements.find(item => item.id === primaryId);
+                        if (target) {
+                            let newX = primaryStart.x;
+                            let newY = primaryStart.y;
+                            let newW = primaryStart.width;
+                            let newH = primaryStart.height;
+
+                            if (mode.includes('e')) newW = Math.max(30, Math.round(primaryStart.width + dx));
+                            if (mode.includes('s')) newH = Math.max(20, Math.round(primaryStart.height + dy));
+                            if (mode.includes('w')) {
+                                const possibleW = Math.max(30, Math.round(primaryStart.width - dx));
+                                newX = primaryStart.x + (primaryStart.width - possibleW);
+                                newW = possibleW;
+                            }
+                            if (mode.includes('n')) {
+                                const possibleH = Math.max(20, Math.round(primaryStart.height - dy));
+                                newY = primaryStart.y + (primaryStart.height - possibleH);
+                                newH = possibleH;
+                            }
+
+                            // Maintain aspect ratio for images unless Shift is held
+                            if (target.type === 'image' && target.aspectRatio && !e.shiftKey) {
+                                newH = Math.round(newW / target.aspectRatio);
+                            }
+
+                            target.x = newX;
+                            target.y = newY;
+                            target.width = newW;
+                            target.height = newH;
+                        }
+                    }
+
+                    this.renderSlide();
+                });
+
+                window.addEventListener('mouseup', () => {
+                    if (!this.interaction) return;
+                    document.getElementById('snap-guide-v').classList.add('hidden');
+                    document.getElementById('snap-guide-h').classList.add('hidden');
+                    if (this.interaction.moved) {
+                        PresentationManager.commitHistory('Transformed element');
+                    }
+                    this.interaction = null;
+                });
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           7. PROPERTIES INSPECTOR (Contextual Sidebar for Slide, Text, Shape, Image, Icon)
+        ------------------------------------------------------------------------- */
+        const PropertiesInspector = {
+            render() {
+                const body = document.getElementById('properties-inspector-body');
+                const titleEl = document.getElementById('inspector-header-title');
+                const badgeEl = document.getElementById('inspector-selection-badge');
+                const selected = ElementManager.getSelectedElements();
+
+                if (!selected.length) {
+                    titleEl.textContent = 'Slide Properties';
+                    badgeEl.textContent = `Slide ${PresentationManager.activeSlideIndex + 1}`;
+                    body.innerHTML = this.buildSlidePropertiesHtml();
+                    lucide.createIcons();
+                    return;
+                }
+
+                const el = selected[0];
+                badgeEl.textContent = selected.length > 1 ? `${selected.length} Selected` : el.type.toUpperCase();
+
+                if (el.type === 'text') {
+                    titleEl.textContent = 'Text Properties';
+                    body.innerHTML = this.buildTextPropertiesHtml(el);
+                } else if (el.type === 'shape') {
+                    titleEl.textContent = 'Shape Properties';
+                    body.innerHTML = this.buildShapePropertiesHtml(el);
+                } else if (el.type === 'line') {
+                    titleEl.textContent = 'Line & Connector';
+                    body.innerHTML = this.buildLinePropertiesHtml(el);
+                } else if (el.type === 'image') {
+                    titleEl.textContent = 'Image Properties';
+                    body.innerHTML = this.buildImagePropertiesHtml(el);
+                } else if (el.type === 'icon') {
+                    titleEl.textContent = 'Icon Properties';
+                    body.innerHTML = this.buildIconPropertiesHtml(el);
+                }
+                lucide.createIcons();
+            },
+
+            updateSelectedProp(prop, value, commit = true) {
+                const selected = ElementManager.getSelectedElements();
+                selected.forEach(el => {
+                    if (prop.startsWith('crop.')) {
+                        const side = prop.split('.')[1];
+                        el.crop = el.crop || { top: 0, right: 0, bottom: 0, left: 0 };
+                        el.crop[side] = Number(value);
+                    } else {
+                        el[prop] = value;
+                    }
+                });
+                if (commit) {
+                    PresentationManager.commitHistory(`Updated ${prop}`);
+                } else {
+                    CanvasEditor.renderSlide();
+                }
+            },
+
+            buildColorSwatchesHtml(currentColor, targetCallback) {
+                return `
+                    <div class="grid grid-cols-8 gap-1.5 mt-2">
+                        ${ThemeManager.palettes.map(hex => `
+                            <button type="button" onclick="${targetCallback}('${hex}')"
+                                class="w-6 h-6 rounded-md border ${String(currentColor).toLowerCase() === hex.toLowerCase() ? 'ring-2 ring-green-600 border-white' : 'border-slate-300 dark:border-slate-700'}"
+                                style="background-color:${hex};" title="${hex}"></button>
+                        `).join('')}
+                    </div>
+                `;
+            },
+
+            buildSlidePropertiesHtml() {
+                const slide = PresentationManager.getActiveSlide();
+                const bgColor = slide.background?.color || '#ffffff';
+                return `
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1.5">Slide Background Color</label>
+                            <div class="flex items-center gap-2">
+                                <input type="color" value="${bgColor}" onchange="PropertiesInspector.setSlideBg('solid', this.value)"
+                                    class="w-9 h-9 rounded-lg border border-slate-200 cursor-pointer" />
+                                <input type="text" value="${bgColor}" onchange="PropertiesInspector.setSlideBg('solid', this.value)"
+                                    class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs" />
+                            </div>
+                            ${this.buildColorSwatchesHtml(bgColor, "PropertiesInspector.setSlideBgSolid")}
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-2">Coordinated Lesson Themes</label>
+                            <div class="space-y-2">
+                                ${ThemeManager.themes.map(t => `
+                                    <button onclick="ThemeManager.applyThemeToPresentation('${t.id}')"
+                                        class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition ${PresentationManager.state.themeId === t.id ? 'border-green-600 bg-green-50/70 dark:bg-green-950/30' : 'border-slate-200 dark:border-slate-800 hover:border-green-400'}">
+                                        <div>
+                                            <p class="font-bold text-slate-800 dark:text-slate-100">${t.name}</p>
+                                            <p class="text-[10px] text-slate-500">${t.headingFont}</p>
+                                        </div>
+                                        <div class="flex gap-1">
+                                            <span class="w-4 h-4 rounded-full border border-white" style="background:${t.primary};"></span>
+                                            <span class="w-4 h-4 rounded-full border border-slate-300" style="background:${t.secondary};"></span>
+                                        </div>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-2">Quick Insert Elements</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="ElementManager.addTextPreset('title')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-green-50 font-semibold text-left">+ Heading</button>
+                                <button onclick="ElementManager.addTextPreset('bullets')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-green-50 font-semibold text-left">+ Bullet List</button>
+                                <button onclick="ElementManager.addShape('roundRect')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-green-50 font-semibold text-left">+ Card Box</button>
+                                <button onclick="ElementManager.addLine('arrow')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-green-50 font-semibold text-left">+ Arrow Line</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            setSlideBgSolid(hex) {
+                this.setSlideBg('solid', hex);
+            },
+
+            setSlideBg(type, color) {
+                const slide = PresentationManager.getActiveSlide();
+                slide.background = { type, color, gradient: slide.background?.gradient || color };
+                PresentationManager.commitHistory('Updated slide background');
+            },
+
+            buildDimensionsBlockHtml(el) {
+                return `
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                        <label class="block font-bold text-slate-700 dark:text-slate-200">Position, Dimensions & Rotation</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <span class="text-[10px] text-slate-400">X (px)</span>
+                                <input type="number" value="${Math.round(el.x)}" onchange="PropertiesInspector.updateSelectedProp('x', Number(this.value))"
+                                    class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400">Y (px)</span>
+                                <input type="number" value="${Math.round(el.y)}" onchange="PropertiesInspector.updateSelectedProp('y', Number(this.value))"
+                                    class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400">Width (px)</span>
+                                <input type="number" min="20" value="${Math.round(el.width)}" onchange="PropertiesInspector.updateSelectedProp('width', Math.max(20, Number(this.value)))"
+                                    class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400">Height (px)</span>
+                                <input type="number" min="12" value="${Math.round(el.height)}" onchange="PropertiesInspector.updateSelectedProp('height', Math.max(12, Number(this.value)))"
+                                    class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <div>
+                                <span class="text-[10px] text-slate-400">Rotation (°)</span>
+                                <input type="number" min="0" max="360" value="${Math.round(el.rotation || 0)}" onchange="PropertiesInspector.updateSelectedProp('rotation', Number(this.value))"
+                                    class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400">Opacity (${Math.round((el.opacity ?? 1) * 100)}%)</span>
+                                <input type="range" min="0.1" max="1" step="0.05" value="${el.opacity ?? 1}" oninput="PropertiesInspector.updateSelectedProp('opacity', Number(this.value), false)" onchange="PropertiesInspector.updateSelectedProp('opacity', Number(this.value), true)"
+                                    class="w-full accent-green-700 mt-1.5" />
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            buildTextPropertiesHtml(el) {
+                const fonts = ['Inter', 'Plus Jakarta Sans', 'Merriweather', 'Playfair Display', 'JetBrains Mono'];
+                return `
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Typography</label>
+                            <select onchange="PropertiesInspector.updateSelectedProp('fontFamily', this.value)"
+                                class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                                ${fonts.map(f => `<option value="${f}" ${el.fontFamily === f ? 'selected' : ''}>${f}</option>`).join('')}
+                            </select>
+                            <div class="grid grid-cols-2 gap-2 mt-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-400">Size (px)</span>
+                                    <input type="number" min="12" max="200" value="${el.fontSize || 32}" onchange="PropertiesInspector.updateSelectedProp('fontSize', Number(this.value))"
+                                        class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400">Weight</span>
+                                    <select onchange="PropertiesInspector.updateSelectedProp('fontWeight', this.value)"
+                                        class="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                                        <option value="400" ${el.fontWeight === '400' ? 'selected' : ''}>Regular</option>
+                                        <option value="600" ${el.fontWeight === '600' ? 'selected' : ''}>SemiBold</option>
+                                        <option value="700" ${el.fontWeight === '700' ? 'selected' : ''}>Bold</option>
+                                        <option value="800" ${el.fontWeight === '800' ? 'selected' : ''}>ExtraBold</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Style & Alignment Buttons -->
+                        <div class="flex items-center justify-between gap-1">
+                            <div class="flex gap-1">
+                                <button onclick="PropertiesInspector.updateSelectedProp('fontWeight', '${el.fontWeight === '700' || el.fontWeight === '800' ? '400' : '700'}')"
+                                    class="px-2.5 py-1.5 rounded-lg border font-bold ${el.fontWeight === '700' || el.fontWeight === '800' ? 'bg-green-700 text-white border-green-700' : 'border-slate-200 dark:border-slate-700'}">B</button>
+                                <button onclick="PropertiesInspector.updateSelectedProp('italic', ${!el.italic})"
+                                    class="px-2.5 py-1.5 rounded-lg border italic ${el.italic ? 'bg-green-700 text-white border-green-700' : 'border-slate-200 dark:border-slate-700'}">I</button>
+                                <button onclick="PropertiesInspector.updateSelectedProp('underline', ${!el.underline})"
+                                    class="px-2.5 py-1.5 rounded-lg border underline ${el.underline ? 'bg-green-700 text-white border-green-700' : 'border-slate-200 dark:border-slate-700'}">U</button>
+                            </div>
+                            <div class="flex gap-1">
+                                ${['left', 'center', 'right'].map(al => `
+                                    <button onclick="PropertiesInspector.updateSelectedProp('align', '${al}')"
+                                        class="p-1.5 rounded-lg border ${el.align === al ? 'bg-green-700 text-white border-green-700' : 'border-slate-200 dark:border-slate-700'}">
+                                        <i data-lucide="align-${al}" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Text Color -->
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Text Color</label>
+                            <div class="flex items-center gap-2">
+                                <input type="color" value="${el.color || '#0f172a'}" onchange="PropertiesInspector.updateSelectedProp('color', this.value)"
+                                    class="w-8 h-8 rounded cursor-pointer border border-slate-200" />
+                                <input type="text" value="${el.color || '#0f172a'}" onchange="PropertiesInspector.updateSelectedProp('color', this.value)"
+                                    class="flex-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                            ${this.buildColorSwatchesHtml(el.color, "PropertiesInspector.setTextColor")}
+                        </div>
+
+                        <!-- Highlight Color -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-slate-700 dark:text-slate-200">Highlight Background</label>
+                                <button onclick="PropertiesInspector.updateSelectedProp('highlight', 'transparent')" class="text-[11px] text-green-700 hover:underline">Clear</button>
+                            </div>
+                            <input type="color" value="${el.highlight && el.highlight !== 'transparent' ? el.highlight : '#fef08a'}"
+                                onchange="PropertiesInspector.updateSelectedProp('highlight', this.value)"
+                                class="w-full h-8 rounded cursor-pointer border border-slate-200" />
+                        </div>
+
+                        <!-- Spacing -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <span class="text-[10px] text-slate-400">Line Spacing</span>
+                                <input type="number" step="0.1" min="0.8" max="3" value="${el.lineHeight || 1.35}" onchange="PropertiesInspector.updateSelectedProp('lineHeight', Number(this.value))"
+                                    class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400">Letter Spacing (px)</span>
+                                <input type="number" step="0.5" min="-4" max="20" value="${el.letterSpacing || 0}" onchange="PropertiesInspector.updateSelectedProp('letterSpacing', Number(this.value))"
+                                    class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                        </div>
+
+                        ${this.buildDimensionsBlockHtml(el)}
+                    </div>
+                `;
+            },
+
+            setTextColor(hex) {
+                this.updateSelectedProp('color', hex);
+            },
+
+            buildShapePropertiesHtml(el) {
+                return `
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-slate-700 dark:text-slate-200">Fill Color</label>
+                                <button onclick="PropertiesInspector.updateSelectedProp('fill', 'transparent')" class="text-[11px] text-green-700 hover:underline">Transparent</button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="color" value="${el.fill && el.fill !== 'transparent' ? el.fill : '#dcfce7'}" onchange="PropertiesInspector.updateSelectedProp('fill', this.value)"
+                                    class="w-8 h-8 rounded cursor-pointer border border-slate-200" />
+                                <input type="text" value="${el.fill || '#dcfce7'}" onchange="PropertiesInspector.updateSelectedProp('fill', this.value)"
+                                    class="flex-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                            ${this.buildColorSwatchesHtml(el.fill, "PropertiesInspector.setShapeFill")}
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Border Color & Width</label>
+                            <div class="flex items-center gap-2">
+                                <input type="color" value="${el.borderColor || '#15803d'}" onchange="PropertiesInspector.updateSelectedProp('borderColor', this.value)"
+                                    class="w-8 h-8 rounded cursor-pointer border border-slate-200" />
+                                <input type="number" min="0" max="40" value="${el.borderWidth || 0}" onchange="PropertiesInspector.updateSelectedProp('borderWidth', Number(this.value))"
+                                    class="w-20 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" title="Border Width" />
+                                <input type="number" min="0" max="200" value="${el.borderRadius || 0}" onchange="PropertiesInspector.updateSelectedProp('borderRadius', Number(this.value))"
+                                    class="w-20 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" title="Corner Radius" />
+                            </div>
+                        </div>
+
+                        ${el.shapeType === 'polygon' ? `
+                            <div>
+                                <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Polygon Sides (${el.polygonSides || 6})</label>
+                                <input type="range" min="3" max="12" value="${el.polygonSides || 6}" oninput="PropertiesInspector.updateSelectedProp('polygonSides', Number(this.value))"
+                                    class="w-full accent-green-700" />
+                            </div>
+                        ` : ''}
+
+                        <label class="flex items-center gap-2 cursor-pointer font-semibold">
+                            <input type="checkbox" ${el.shadow ? 'checked' : ''} onchange="PropertiesInspector.updateSelectedProp('shadow', this.checked)" class="accent-green-700 w-4 h-4" />
+                            <span>Drop Shadow</span>
+                        </label>
+
+                        ${this.buildDimensionsBlockHtml(el)}
+                    </div>
+                `;
+            },
+
+            setShapeFill(hex) {
+                this.updateSelectedProp('fill', hex);
+            },
+
+            buildLinePropertiesHtml(el) {
+                return `
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Line Style</label>
+                            <select onchange="PropertiesInspector.updateSelectedProp('lineType', this.value)"
+                                class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                                <option value="solid" ${el.lineType === 'solid' ? 'selected' : ''}>Straight Line</option>
+                                <option value="arrow" ${el.lineType === 'arrow' ? 'selected' : ''}>Arrow Connector</option>
+                                <option value="dashed" ${el.lineType === 'dashed' ? 'selected' : ''}>Dashed Line</option>
+                                <option value="dotted" ${el.lineType === 'dotted' ? 'selected' : ''}>Dotted Line</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Line Color & Thickness</label>
+                            <div class="flex items-center gap-2">
+                                <input type="color" value="${el.color || '#15803d'}" onchange="PropertiesInspector.updateSelectedProp('color', this.value)"
+                                    class="w-8 h-8 rounded cursor-pointer border border-slate-200" />
+                                <input type="number" min="2" max="40" value="${el.strokeWidth || 6}" onchange="PropertiesInspector.updateSelectedProp('strokeWidth', Number(this.value))"
+                                    class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                            ${this.buildColorSwatchesHtml(el.color, "PropertiesInspector.setLineColor")}
+                        </div>
+                        ${this.buildDimensionsBlockHtml(el)}
+                    </div>
+                `;
+            },
+
+            setLineColor(hex) {
+                this.updateSelectedProp('color', hex);
+            },
+
+            buildImagePropertiesHtml(el) {
+                const crop = el.crop || { top: 0, right: 0, bottom: 0, left: 0 };
+                return `
+                    <div class="space-y-4">
+                        <button onclick="document.getElementById('image-replace-input').click()"
+                            class="w-full py-2 px-3 rounded-xl bg-green-50 hover:bg-green-100 text-green-800 border border-green-200 font-bold flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Replace Image
+                        </button>
+
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Border Radius & Frame</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-400">Radius (px)</span>
+                                    <input type="number" min="0" max="300" value="${el.borderRadius || 0}" onchange="PropertiesInspector.updateSelectedProp('borderRadius', Number(this.value))"
+                                        class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400">Border (px)</span>
+                                    <input type="number" min="0" max="30" value="${el.borderWidth || 0}" onchange="PropertiesInspector.updateSelectedProp('borderWidth', Number(this.value))"
+                                        class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Crop Controls (%)</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-400">Top (${crop.top}%)</span>
+                                    <input type="range" min="0" max="45" value="${crop.top}" oninput="PropertiesInspector.updateSelectedProp('crop.top', this.value, false)" onchange="PropertiesInspector.updateSelectedProp('crop.top', this.value, true)" class="w-full accent-green-700" />
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400">Bottom (${crop.bottom}%)</span>
+                                    <input type="range" min="0" max="45" value="${crop.bottom}" oninput="PropertiesInspector.updateSelectedProp('crop.bottom', this.value, false)" onchange="PropertiesInspector.updateSelectedProp('crop.bottom', this.value, true)" class="w-full accent-green-700" />
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400">Left (${crop.left}%)</span>
+                                    <input type="range" min="0" max="45" value="${crop.left}" oninput="PropertiesInspector.updateSelectedProp('crop.left', this.value, false)" onchange="PropertiesInspector.updateSelectedProp('crop.left', this.value, true)" class="w-full accent-green-700" />
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400">Right (${crop.right}%)</span>
+                                    <input type="range" min="0" max="45" value="${crop.right}" oninput="PropertiesInspector.updateSelectedProp('crop.right', this.value, false)" onchange="PropertiesInspector.updateSelectedProp('crop.right', this.value, true)" class="w-full accent-green-700" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <label class="flex items-center gap-2 cursor-pointer font-semibold">
+                            <input type="checkbox" ${el.shadow ? 'checked' : ''} onchange="PropertiesInspector.updateSelectedProp('shadow', this.checked)" class="accent-green-700 w-4 h-4" />
+                            <span>Elevation Shadow</span>
+                        </label>
+
+                        ${this.buildDimensionsBlockHtml(el)}
+                    </div>
+                `;
+            },
+
+            buildIconPropertiesHtml(el) {
+                return `
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Icon Color</label>
+                            <div class="flex items-center gap-2">
+                                <input type="color" value="${el.color || '#15803d'}" onchange="PropertiesInspector.updateSelectedProp('color', this.value)"
+                                    class="w-8 h-8 rounded cursor-pointer border border-slate-200" />
+                                <input type="text" value="${el.color || '#15803d'}" onchange="PropertiesInspector.updateSelectedProp('color', this.value)"
+                                    class="flex-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                            </div>
+                            ${this.buildColorSwatchesHtml(el.color, "PropertiesInspector.setIconColor")}
+                        </div>
+                        ${this.buildDimensionsBlockHtml(el)}
+                    </div>
+                `;
+            },
+
+            setIconColor(hex) {
+                this.updateSelectedProp('color', hex);
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           8. PRESENTATION VIEWER (Fullscreen / Preview Mode with Keyboard Nav)
+        ------------------------------------------------------------------------- */
+        const PresentationViewer = {
+            isOpen: false,
+            currentIndex: 0,
+            showNotes: false,
+
+            open(requestFullscreen = true) {
+                this.isOpen = true;
+                this.currentIndex = PresentationManager.activeSlideIndex;
+                const overlay = document.getElementById('presentation-viewer-overlay');
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+                this.toggleToolbar(true);
+                this.renderCurrentSlide();
+                this.fitViewerStage();
+
+                if (requestFullscreen && overlay.requestFullscreen) {
+                    overlay.requestFullscreen().catch(() => {});
+                }
+            },
+
+            close() {
+                this.isOpen = false;
+                const overlay = document.getElementById('presentation-viewer-overlay');
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                if (document.fullscreenElement) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            },
+
+            toggleFullscreen() {
+                const overlay = document.getElementById('presentation-viewer-overlay');
+                if (!document.fullscreenElement) {
+                    overlay.requestFullscreen?.().catch(() => {});
+                } else {
+                    document.exitFullscreen?.().catch(() => {});
+                }
+            },
+
+            fitViewerStage() {
+                if (!this.isOpen) return;
+                const scaleX = window.innerWidth / 1920;
+                const scaleY = window.innerHeight / 1080;
+                const scale = Math.min(scaleX, scaleY);
+                document.getElementById('viewer-stage-wrapper').style.transform = `scale(${scale})`;
+            },
+
+            next() {
+                if (this.currentIndex < PresentationManager.state.slides.length - 1) {
+                    this.currentIndex++;
+                    this.renderCurrentSlide();
+                }
+            },
+
+            prev() {
+                if (this.currentIndex > 0) {
+                    this.currentIndex--;
+                    this.renderCurrentSlide();
+                }
+            },
+
+            toggleToolbar(show) {
+                document.getElementById('viewer-control-bar').classList.toggle('hidden', !show);
+                document.getElementById('viewer-show-toolbar-btn').classList.toggle('hidden', show);
+            },
+
+            togglePresenterNotes(force) {
+                this.showNotes = typeof force === 'boolean' ? force : !this.showNotes;
+                document.getElementById('viewer-notes-card').classList.toggle('hidden', !this.showNotes);
+            },
+
+            renderCurrentSlide() {
+                const slides = PresentationManager.state.slides;
+                const slide = slides[this.currentIndex];
+                const canvas = document.getElementById('viewer-slide-canvas');
+
+                if (slide.background?.type === 'gradient') {
+                    canvas.style.background = slide.background.gradient;
+                } else {
+                    canvas.style.background = slide.background?.color || '#ffffff';
+                }
+
+                canvas.innerHTML = CanvasEditor.buildElementsHtml(slide.elements, false);
+                document.getElementById('viewer-slide-counter').textContent = `${this.currentIndex + 1} / ${slides.length}`;
+                document.getElementById('viewer-notes-text').textContent = slide.notes || 'No speaker notes for this slide.';
+                lucide.createIcons();
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           9. EXPORT MANAGER (JSON, Standalone HTML Presentation, Print/PDF)
+        ------------------------------------------------------------------------- */
+        const ExportManager = {
+            downloadFile(filename, content, mimeType) {
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            },
+
+            exportJSON() {
+                const deck = PresentationManager.state;
+                const safeName = (deck.title || 'presentation').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                this.downloadFile(`${safeName}.tggsoc.json`, JSON.stringify(deck, null, 2), 'application/json');
+                Utils.toast('Exported presentation JSON!');
+            },
+
+            exportStandaloneHTML() {
+                const deck = PresentationManager.state;
+                const safeName = (deck.title || 'presentation').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                const slidesHtml = deck.slides.map((slide, idx) => {
+                    const bg = slide.background?.type === 'gradient' ? slide.background.gradient : (slide.background?.color || '#ffffff');
+                    return `<section class="slide" data-idx="${idx}" style="display:${idx === 0 ? 'block' : 'none'}; background:${bg};">${CanvasEditor.buildElementsHtml(slide.elements, false)}</section>`;
+                }).join('');
+
+                const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${Utils.escapeHtml(deck.title)} • TGGSoC Presentation</title>
+<script src="https://unpkg.com/lucide@latest"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Merriweather:wght@400;700&family=Plus+Jakarta+Sans:wght@700;800&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet" />
+<style>
+  body { margin: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 100vh; font-family: 'Inter', sans-serif; }
+  #stage { width: 1920px; height: 1080px; position: relative; transform-origin: center center; overflow: hidden; }
+  .slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; }
+  .slide-element { position: absolute; transform-origin: center center; }
+  .editable-text-content { width: 100%; height: 100%; white-space: pre-wrap; word-break: break-word; }
+  #hud { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.85); color: #fff; padding: 8px 18px; border-radius: 999px; font-size: 13px; display: flex; gap: 14px; align-items: center; }
+  button { background: #15803d; color: #fff; border: none; padding: 6px 12px; border-radius: 999px; cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="stage">${slidesHtml}</div>
+<div id="hud">
+  <button onclick="go(-1)">Prev</button>
+  <span id="counter">1 / ${deck.slides.length}</span>
+  <button onclick="go(1)">Next</button>
+</div>
+<script>
+  lucide.createIcons();
+  let cur = 0;
+  const slides = document.querySelectorAll('.slide');
+  function fit() {
+    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    document.getElementById('stage').style.transform = 'scale(' + s + ')';
+  }
+  function go(d) {
+    slides[cur].style.display = 'none';
+    cur = Math.max(0, Math.min(slides.length - 1, cur + d));
+    slides[cur].style.display = 'block';
+    document.getElementById('counter').textContent = (cur + 1) + ' / ' + slides.length;
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') go(1);
+    if (e.key === 'ArrowLeft') go(-1);
+  });
+  fit();
+<\/script>
+</body>
+</html>`;
+
+                this.downloadFile(`${safeName}.html`, htmlDoc, 'text/html');
+                Utils.toast('Exported standalone HTML slideshow!');
+            },
+
+            exportPDF() {
+                StudioUI.closeModal();
+                const container = document.getElementById('print-deck-container');
+                const scale = window.innerWidth / 1920 || 0.5;
+                container.innerHTML = PresentationManager.state.slides.map(slide => {
+                    const bg = slide.background?.type === 'gradient' ? slide.background.gradient : (slide.background?.color || '#ffffff');
+                    return `
+                        <div class="print-slide-page" style="background:${bg};">
+                            <div style="width:1920px; height:1080px; transform:scale(${scale}); transform-origin:top left; position:relative;">
+                                ${CanvasEditor.buildElementsHtml(slide.elements, false)}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                lucide.createIcons();
+                setTimeout(() => window.print(), 250);
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           10. STUDIO UI MODALS & INTERACTIONS
+        ------------------------------------------------------------------------- */
+        const StudioUI = {
+            educationalIcons: [
+                'atom', 'flask-conical', 'microscope', 'dna', 'sprout', 'globe', 'compass', 'map-pin',
+                'calculator', 'sigma', 'pi', 'ruler', 'book-open', 'graduation-cap', 'pencil', 'lightbulb',
+                'brain', 'award', 'check-circle', 'help-circle', 'clock', 'calendar', 'users', 'sparkles',
+                'cpu', 'code', 'music', 'palette', 'trophy', 'heart', 'sun', 'cloud-rain'
+            ],
+
+            openModal(title, bodyHtml) {
+                const backdrop = document.getElementById('studio-modal-backdrop');
+                const card = document.getElementById('studio-modal-card');
+                card.innerHTML = `
+                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">${Utils.escapeHtml(title)}</h3>
+                        <button onclick="StudioUI.closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 font-bold">&times;</button>
+                    </div>
+                    <div class="p-6 overflow-y-auto flex-1">${bodyHtml}</div>
+                `;
+                backdrop.classList.remove('hidden');
+                backdrop.classList.add('flex');
+                lucide.createIcons();
+            },
+
+            closeModal() {
+                const backdrop = document.getElementById('studio-modal-backdrop');
+                backdrop.classList.add('hidden');
+                backdrop.classList.remove('flex');
+            },
+
+            toggleNotesDrawer() {
+                const body = document.getElementById('speaker-notes-body');
+                const btn = document.getElementById('btn-toggle-notes');
+                const isHidden = body.classList.toggle('hidden');
+                btn.textContent = isHidden ? 'Show Notes' : 'Hide Notes';
+                setTimeout(() => CanvasEditor.fitToViewport(), 50);
+            },
+
+            openShapesModal() {
+                const shapes = [
+                    ['rect', 'Rectangle', 'square'],
+                    ['roundRect', 'Rounded Box', 'rectangle-horizontal'],
+                    ['circle', 'Circle', 'circle'],
+                    ['ellipse', 'Ellipse', 'circle-dot'],
+                    ['triangle', 'Triangle', 'triangle'],
+                    ['diamond', 'Diamond', 'diamond'],
+                    ['star', 'Star', 'star'],
+                    ['arrow', 'Block Arrow', 'arrow-big-right'],
+                    ['speech', 'Speech Bubble', 'message-square'],
+                    ['polygon', 'Hexagon / Polygon', 'hexagon']
+                ];
+                const lines = [
+                    ['solid', 'Straight Line', 'minus'],
+                    ['arrow', 'Arrow Connector', 'move-right'],
+                    ['dashed', 'Dashed Line', 'more-horizontal'],
+                    ['dotted', 'Dotted Line', 'ellipsis']
+                ];
+
+                this.openModal('Insert Shapes, Lines & Connectors', `
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Geometric & Callout Shapes</h4>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                                ${shapes.map(([type, label, icon]) => `
+                                    <button onclick="ElementManager.addShape('${type}'); StudioUI.closeModal();"
+                                        class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-green-600 hover:bg-green-50/70 dark:hover:bg-slate-800 flex flex-col items-center gap-2 text-xs font-semibold transition">
+                                        <i data-lucide="${icon}" class="w-6 h-6 text-green-700"></i>
+                                        <span>${label}</span>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Lines & Diagram Connectors</h4>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                ${lines.map(([type, label, icon]) => `
+                                    <button onclick="ElementManager.addLine('${type}'); StudioUI.closeModal();"
+                                        class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-green-600 hover:bg-green-50/70 dark:hover:bg-slate-800 flex flex-col items-center gap-2 text-xs font-semibold transition">
+                                        <i data-lucide="${icon}" class="w-6 h-6 text-green-700"></i>
+                                        <span>${label}</span>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `);
+            },
+
+            openIconsModal() {
+                this.openModal('Insert Educational Icon (Lucide)', `
+                    <div class="space-y-4">
+                        <input type="text" id="icon-search-input" oninput="StudioUI.filterIcons(this.value)"
+                            placeholder="Search icons (e.g. atom, globe, book, calculator, sprout)..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:border-green-600" />
+                        <div id="icons-picker-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
+                            ${this.renderIconButtonsHtml(this.educationalIcons)}
+                        </div>
+                    </div>
+                `);
+            },
+
+            renderIconButtonsHtml(list) {
+                return list.map(name => `
+                    <button onclick="ElementManager.addIcon('${name}'); StudioUI.closeModal();"
+                        class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-green-600 hover:bg-green-50 dark:hover:bg-slate-800 flex flex-col items-center gap-1.5 text-[10px] font-medium transition">
+                        <i data-lucide="${name}" class="w-6 h-6 text-green-700"></i>
+                        <span class="truncate w-full text-center">${name}</span>
+                    </button>
+                `).join('');
+            },
+
+            filterIcons(query) {
+                const q = query.trim().toLowerCase();
+                const filtered = q
+                    ? this.educationalIcons.filter(name => name.includes(q))
+                    : this.educationalIcons;
+                const grid = document.getElementById('icons-picker-grid');
+                if (grid) {
+                    grid.innerHTML = filtered.length
+                        ? this.renderIconButtonsHtml(filtered)
+                        : `<p class="col-span-full text-center text-xs text-slate-400 py-6">No matching icons found.</p>`;
+                    lucide.createIcons();
+                }
+            },
+
+            openTemplatesModal() {
+                this.openModal('Educational Slide Templates', `
+                    <p class="text-xs text-slate-500 mb-4">Click any professionally structured lesson slide template to insert it into your presentation.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        ${ThemeManager.templates.map(tpl => `
+                            <button onclick="SlideManager.addSlideFromTemplate('${tpl.id}'); StudioUI.closeModal();"
+                                class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-green-600 hover:bg-green-50/50 dark:hover:bg-slate-800 text-left transition flex flex-col justify-between gap-2">
+                                <div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800">${tpl.category}</span>
+                                    <h4 class="font-bold text-sm text-slate-900 dark:text-white mt-2">${tpl.name}</h4>
+                                    <p class="text-xs text-slate-500 mt-1">${tpl.description}</p>
+                                </div>
+                                <span class="text-xs font-bold text-green-700 mt-1">+ Insert Slide →</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                `);
+            },
+
+            openDecksManagerModal() {
+                const decks = StorageManager.getIndex();
+                this.openModal('Saved Presentations (Decks)', `
+                    <div class="space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                            <button onclick="PresentationManager.createNewPresentation(); StudioUI.closeModal(); Utils.toast('Created new presentation');"
+                                class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-800 text-white text-xs font-bold flex items-center gap-1.5">
+                                <i data-lucide="plus" class="w-4 h-4"></i> New Blank Presentation
+                            </button>
+                            <button onclick="document.getElementById('json-import-input').click()"
+                                class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import .JSON
+                            </button>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            ${decks.length ? decks.map(d => `
+                                <div class="p-3.5 rounded-2xl border ${d.id === PresentationManager.state.id ? 'border-green-600 bg-green-50/50 dark:bg-green-950/20' : 'border-slate-200 dark:border-slate-800'} flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-sm text-slate-900 dark:text-white truncate">${Utils.escapeHtml(d.title)}</p>
+                                        <p class="text-[11px] text-slate-500">Grade ${Utils.escapeHtml(d.grade)} • ${Utils.escapeHtml(d.subject)} • ${d.slideCount} slides</p>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button onclick="StudioUI.openDeckById('${d.id}')" class="px-3 py-1.5 rounded-lg bg-green-700 text-white text-xs font-semibold">Open</button>
+                                        <button onclick="StudioUI.duplicateDeckById('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Duplicate</button>
+                                        <button onclick="StudioUI.deleteDeckById('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold">Delete</button>
+                                    </div>
+                                </div>
+                            `).join('') : `<p class="text-xs text-slate-400 text-center py-6">No saved presentations yet.</p>`}
+                        </div>
+                    </div>
+                `);
+            },
+
+            openDeckById(id) {
+                const deck = StorageManager.loadPresentation(id);
+                if (deck) {
+                    PresentationManager.loadDeckObject(deck, false);
+                    this.closeModal();
+                    Utils.toast(`Opened "${deck.title}"`);
+                }
+            },
+
+            duplicateDeckById(id) {
+                const deck = StorageManager.loadPresentation(id);
+                if (!deck) return;
+                const copy = Utils.deepClone(deck);
+                copy.id = Utils.uid('deck');
+                copy.title = `${copy.title} (Copy)`;
+                StorageManager.savePresentation(copy);
+                this.openDecksManagerModal();
+                Utils.toast('Presentation duplicated');
+            },
+
+            deleteDeckById(id) {
+                StorageManager.deletePresentation(id);
+                if (PresentationManager.state.id === id) {
+                    PresentationManager.createNewPresentation();
+                }
+                this.openDecksManagerModal();
+                Utils.toast('Presentation deleted', 'info');
+            },
+
+            openLessonInfoModal() {
+                const meta = PresentationManager.state.metadata || {};
+                this.openModal('Classroom Lesson Metadata', `
+                    <form onsubmit="StudioUI.saveLessonInfo(event)" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Subject</label>
+                                <select id="meta-subject" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                                    ${['Maths', 'CAS', 'English', 'Kiswahili', 'CRE', 'Science', 'SST', 'Pre-Tech'].map(s =>
+                                        `<option value="${s}" ${meta.subject === s ? 'selected' : ''}>${s}</option>`
+                                    ).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Grade Level</label>
+                                <select id="meta-grade" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                                    <option value="7" ${String(meta.grade) === '7' ? 'selected' : ''}>Grade 7</option>
+                                    <option value="8" ${String(meta.grade) === '8' ? 'selected' : ''}>Grade 8</option>
+                                    <option value="9" ${String(meta.grade) === '9' ? 'selected' : ''}>Grade 9</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Lesson Learning Objectives</label>
+                            <textarea id="meta-objectives" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">${Utils.escapeHtml(meta.objectives || '')}</textarea>
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" onclick="StudioUI.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Cancel</button>
+                            <button type="submit" class="px-5 py-2 rounded-xl bg-green-700 text-white text-xs font-bold">Save Lesson Details</button>
+                        </div>
+                    </form>
+                `);
+            },
+
+            saveLessonInfo(event) {
+                event.preventDefault();
+                PresentationManager.state.metadata = {
+                    subject: document.getElementById('meta-subject').value,
+                    grade: document.getElementById('meta-grade').value,
+                    objectives: document.getElementById('meta-objectives').value.trim()
+                };
+                document.getElementById('lesson-grade-pill').textContent = `G${PresentationManager.state.metadata.grade}`;
+                PresentationManager.commitHistory('Updated lesson metadata');
+                this.closeModal();
+                Utils.toast('Lesson metadata updated');
+            },
+
+            openExportModal() {
+                this.openModal('Export Presentation', `
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <button onclick="ExportManager.exportJSON(); StudioUI.closeModal();"
+                            class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-green-600 text-left space-y-2 transition">
+                            <i data-lucide="file-json" class="w-7 h-7 text-green-700"></i>
+                            <h4 class="font-bold text-sm">Studio JSON (.json)</h4>
+                            <p class="text-xs text-slate-500">Structured deck format for reopening or sharing in TGGSoC classrooms.</p>
+                        </button>
+
+                        <button onclick="ExportManager.exportStandaloneHTML(); StudioUI.closeModal();"
+                            class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-green-600 text-left space-y-2 transition">
+                            <i data-lucide="globe" class="w-7 h-7 text-green-700"></i>
+                            <h4 class="font-bold text-sm">HTML Slideshow (.html)</h4>
+                            <p class="text-xs text-slate-500">Self-contained interactive presentation file playable in any browser.</p>
+                        </button>
+
+                        <button onclick="ExportManager.exportPDF();"
+                            class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-green-600 text-left space-y-2 transition">
+                            <i data-lucide="printer" class="w-7 h-7 text-green-700"></i>
+                            <h4 class="font-bold text-sm">Print / Save as PDF</h4>
+                            <p class="text-xs text-slate-500">Generates clean 16:9 handouts or PDF slides via your browser print dialog.</p>
+                        </button>
+                    </div>
+                `);
+            },
+
+            openSettingsModal() {
+                const settings = StorageManager.loadSettings();
+                this.openModal('Teachers Studio Settings', `
+                    <div class="space-y-4 text-sm">
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                            <div>
+                                <p class="font-bold">Dark Workspace Mode</p>
+                                <p class="text-xs text-slate-500">Reduces glare while preparing evening lessons.</p>
+                            </div>
+                            <input type="checkbox" ${settings.darkMode ? 'checked' : ''} onchange="StudioUI.toggleDarkMode(this.checked)" class="accent-green-700 w-5 h-5" />
+                        </label>
+
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                            <div>
+                                <p class="font-bold">Canvas Alignment Grid</p>
+                                <p class="text-xs text-slate-500">Display 60px layout grid lines on the 1920×1080 canvas.</p>
+                            </div>
+                            <input type="checkbox" ${settings.showGrid ? 'checked' : ''} onchange="CanvasEditor.toggleGrid()" class="accent-green-700 w-5 h-5" />
+                        </label>
+                    </div>
+                `);
+            },
+
+            toggleDarkMode(enable) {
+                const settings = StorageManager.loadSettings();
+                settings.darkMode = enable;
+                StorageManager.saveSettings(settings);
+                document.documentElement.classList.toggle('dark', enable);
+            }
+        };
+
+        /* -------------------------------------------------------------------------
+           KEYBOARD SHORTCUTS & INITIALIZATION
+        ------------------------------------------------------------------------- */
+        window.addEventListener('keydown', (e) => {
+            // Presentation Viewer shortcuts
+            if (PresentationViewer.isOpen) {
+                if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                    e.preventDefault();
+                    PresentationViewer.next();
+                } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                    e.preventDefault();
+                    PresentationViewer.prev();
+                } else if (e.key === 'Escape') {
+                    PresentationViewer.close();
+                }
+                return;
+            }
+
+            // Do not hijack shortcuts while typing in inputs, textareas, or inline editable text
+            const active = document.activeElement;
+            const isTyping = active && (
+                active.tagName === 'INPUT' ||
+                active.tagName === 'TEXTAREA' ||
+                active.tagName === 'SELECT' ||
+                active.isContentEditable
+            );
+            if (isTyping) return;
+
+            const ctrl = e.ctrlKey || e.metaKey;
+            if (ctrl && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                PresentationManager.undo();
+            } else if (ctrl && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                PresentationManager.redo();
+            } else if (ctrl && e.key.toLowerCase() === 'c') {
+                e.preventDefault();
+                ElementManager.copySelected();
+            } else if (ctrl && e.key.toLowerCase() === 'v') {
+                e.preventDefault();
+                ElementManager.pasteClipboard();
+            } else if (ctrl && e.key.toLowerCase() === 'd') {
+                e.preventDefault();
+                ElementManager.duplicateSelected();
+            } else if (ctrl && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                StorageManager.savePresentation(PresentationManager.state);
+                Utils.toast('Presentation saved locally');
+            } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (PresentationManager.selectedElementIds.length) {
+                    e.preventDefault();
+                    ElementManager.deleteSelected();
+                }
+            } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                if (PresentationManager.selectedElementIds.length) {
+                    e.preventDefault();
+                    const step = e.shiftKey ? 20 : 5;
+                    if (e.key === 'ArrowUp') ElementManager.nudgeSelected(0, -step);
+                    if (e.key === 'ArrowDown') ElementManager.nudgeSelected(0, step);
+                    if (e.key === 'ArrowLeft') ElementManager.nudgeSelected(-step, 0);
+                    if (e.key === 'ArrowRight') ElementManager.nudgeSelected(step, 0);
+                }
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            CanvasEditor.fitToViewport();
+            PresentationViewer.fitViewerStage();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const settings = StorageManager.loadSettings();
+            document.documentElement.classList.toggle('dark', Boolean(settings.darkMode));
+            document.getElementById('canvas-grid-layer').classList.toggle('hidden', !settings.showGrid);
+
+            // Title editing
+            const titleInput = document.getElementById('presentation-title-input');
+            titleInput.addEventListener('input', () => {
+                PresentationManager.state.title = titleInput.value.trim() || 'Untitled Presentation';
+                PresentationManager.triggerSave();
+            });
+
+            // Speaker notes editing
+            const notesArea = document.getElementById('speaker-notes-textarea');
+            notesArea.addEventListener('input', () => {
+                const slide = PresentationManager.getActiveSlide();
+                slide.notes = notesArea.value;
+                PresentationManager.triggerSave();
+            });
+
+            // Image upload & replacement handlers
+            document.getElementById('image-upload-input').addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => ElementManager.addImageFromDataUrl(reader.result);
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            });
+
+            document.getElementById('image-replace-input').addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    PropertiesInspector.updateSelectedProp('src', reader.result, true);
+                    Utils.toast('Image replaced');
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            });
+
+            // Import JSON presentation
+            document.getElementById('json-import-input').addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const parsed = JSON.parse(reader.result);
+                        if (!Array.isArray(parsed.slides)) throw new Error('Invalid presentation JSON');
+                        parsed.id = Utils.uid('deck');
+                        PresentationManager.loadDeckObject(parsed, true);
+                        StudioUI.closeModal();
+                        Utils.toast(`Imported "${parsed.title}"`);
+                    } catch (err) {
+                        Utils.toast('Invalid JSON presentation file', 'error');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            // Load most recent deck or create a starter deck
+            const index = StorageManager.getIndex();
+            const latestDeck = index.length ? StorageManager.loadPresentation(index[0].id) : null;
+            if (latestDeck) {
+                PresentationManager.loadDeckObject(latestDeck, false);
+            } else {
+                PresentationManager.createNewPresentation();
+            }
+
+            CanvasEditor.bindEvents();
+            CanvasEditor.fitToViewport();
+            if (typeof ResizeObserver !== 'undefined') {
+                const vp = document.getElementById('canvas-viewport');
+                if (vp) {
+                    new ResizeObserver(() => CanvasEditor.fitToViewport()).observe(vp);
+                }
+            }
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
