@@ -869,22 +869,21 @@
                 ['Alex', 'human_01'], ['Sophia', 'human_02'], ['Daniel', 'human_03'], ['Maya', 'human_04'],
                 ['Leo', 'human_05'], ['Amara', 'human_06'], ['Noah', 'human_07'], ['Zara', 'human_08'],
                 ['Ethan', 'human_09'], ['Ava', 'human_10'], ['Jayden', 'human_11'], ['Nia', 'human_12']
-            ].map(([name, id]) => ({
-                id, name, category: 'Human',
-                image: `${AVATAR_CDN}/lorelei/svg?seed=${encodeURIComponent(name)}`,
-                source: 'https://openclipart.org/detail/339646/12-flat-vector-avatars'
-            })),
+            ].map(([name, id], index) => {
+                const colors = ['#0ea5e9', '#8b5cf6', '#f97316', '#ec4899', '#14b8a6', '#eab308', '#6366f1', '#22c55e', '#ef4444', '#06b6d4', '#a855f7', '#f43f5e'];
+                const color = colors[index % colors.length];
+                return {
+                    id, name, category: 'Human',
+                    image: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="${color}"/><circle cx="50" cy="35" r="17" fill="#fff"/><path d="M18 90c2-19 14-30 32-30s30 11 32 30" fill="#fff"/></svg>`)}`
+                };
+            }),
             ...[
-                ['Curious Cat', 'animal_01'], ['Puppy Pal', 'animal_02'], ['Little Fox', 'animal_03'], ['Sleepy Bear', 'animal_04'],
-                ['Bunny Hop', 'animal_05'], ['Panda', 'animal_06'], ['Elephant', 'animal_07'], ['Monkey', 'animal_08'],
-                ['Tiger', 'animal_09'], ['Deer', 'animal_10'], ['Rabbit', 'animal_11'], ['Dog', 'animal_12']
-            ].map(([name, id], index) => ({
+                ['Cat', 'animal_01', '🐈'], ['Dog', 'animal_02', '🐕'], ['Fox', 'animal_03', '🦊'], ['Bear', 'animal_04', '🐻'],
+                ['Rabbit', 'animal_05', '🐇'], ['Panda', 'animal_06', '🐼'], ['Elephant', 'animal_07', '🐘'], ['Monkey', 'animal_08', '🐒'],
+                ['Tiger', 'animal_09', '🐅'], ['Deer', 'animal_10', '🦌'], ['Lion', 'animal_11', '🦁'], ['Koala', 'animal_12', '🐨']
+            ].map(([name, id, emoji]) => ({
                 id, name, category: 'Animal',
-                image: `${AVATAR_CDN}/fun-emoji/svg?seed=${encodeURIComponent(name)}`,
-                source: index < 5 ? 'https://www.assetpolish.com/assets/colour-animals/'
-                    : index === 5 || index === 6 || index === 7 ? 'https://freesvg.org/animal-icons'
-                    : index < 10 ? 'https://www.svgrepo.com/collection/animal-flat-vectors'
-                    : 'https://www.svgrepo.com/collection/animal-icon-set'
+                image: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#ecfdf5"/><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-size="64" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${emoji}</text></svg>`)}`
             }))
         ];
         const LEGACY_AVATAR_IDS = Object.fromEntries(
