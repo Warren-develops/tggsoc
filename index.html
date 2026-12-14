@@ -1043,5 +1043,200 @@
             }
         });
     </script>
+
+    <!-- Epsilon Learn promotional ad (isolated IIFE) -->
+    <style id="tggsoc-epsilon-learn-ad-v1">
+        #tggs-epsilon-ad-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            display: none; align-items: center; justify-content: center;
+            padding: 20px; background: rgba(8, 15, 28, .68);
+            -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+        }
+        #tggs-epsilon-ad-overlay.is-visible { display: flex; }
+        #tggs-epsilon-ad-card {
+            position: relative; width: min(100%, 490px); overflow: hidden;
+            border: 1px solid rgba(255,255,255,.7); border-radius: 26px;
+            background: #fff; color: #172033;
+            box-shadow: 0 28px 90px rgba(0,0,0,.3);
+            font-family: Inter, system-ui, sans-serif;
+            animation: tggsEpsilonAdIn .28s cubic-bezier(.2,.8,.2,1) both;
+        }
+        @keyframes tggsEpsilonAdIn {
+            from { opacity: 0; transform: translateY(14px) scale(.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-art {
+            position: relative; padding: 30px 30px 26px; overflow: hidden;
+            background: radial-gradient(circle at 85% 15%, rgba(167,243,208,.55), transparent 34%),
+                        linear-gradient(135deg,#062e2a,#065f46 58%,#10b981);
+            color: white;
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-orb {
+            position: absolute; width: 170px; height: 170px; right: -45px; bottom: -95px;
+            border: 1px solid rgba(255,255,255,.22); border-radius: 50%;
+            box-shadow: 0 0 0 22px rgba(255,255,255,.05), 0 0 0 45px rgba(255,255,255,.04);
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-label {
+            display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+            border: 1px solid rgba(255,255,255,.24); border-radius: 999px;
+            background: rgba(255,255,255,.12); font-size: 10px;
+            font-weight: 800; letter-spacing: .13em; text-transform: uppercase;
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-mark {
+            display: grid; place-items: center; width: 58px; height: 58px;
+            margin: 22px 0 15px; border-radius: 18px;
+            background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25);
+            font-size: 29px; font-weight: 900;
+        }
+        #tggs-epsilon-ad-card h2 {
+            margin: 0; font-size: clamp(27px,6vw,35px); line-height: 1.08;
+            font-weight: 850; letter-spacing: -.045em;
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-body { padding: 25px 30px 28px; }
+        #tggs-epsilon-ad-card .epsilon-ad-description {
+            margin: 0; color: #64748b; font-size: 14px; line-height: 1.7;
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-points {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+            margin: 20px 0 23px; padding: 0; list-style: none;
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-points li {
+            padding: 11px 12px; border: 1px solid #e2e8f0; border-radius: 13px;
+            background: #f8fafc; color: #334155; font-size: 12px; font-weight: 650;
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-actions {
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-cta {
+            display: inline-flex; flex: 1; justify-content: center; align-items: center;
+            min-height: 46px; padding: 0 18px; border-radius: 13px;
+            background: #059669; color: white; text-decoration: none;
+            font-size: 13px; font-weight: 800; transition: background .18s, transform .18s;
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-cta:hover { background: #047857; transform: translateY(-1px); }
+        #tggs-epsilon-ad-card .epsilon-ad-dismiss {
+            min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px;
+            background: transparent; color: #64748b; cursor: pointer;
+            font: 700 12px Inter,system-ui,sans-serif;
+        }
+        #tggs-epsilon-ad-card .epsilon-ad-dismiss:hover { background: #f1f5f9; color: #0f172a; }
+        #tggs-epsilon-ad-close {
+            position: absolute; z-index: 2; top: 14px; right: 14px;
+            display: grid; place-items: center; width: 34px; height: 34px;
+            border: 1px solid rgba(255,255,255,.28); border-radius: 50%;
+            background: rgba(0,0,0,.16); color: white; cursor: pointer;
+            font-size: 21px; line-height: 1;
+        }
+        #tggs-epsilon-ad-close:hover { background: rgba(0,0,0,.3); }
+        @media (max-width: 420px) {
+            #tggs-epsilon-ad-card .epsilon-ad-art { padding: 25px 22px 22px; }
+            #tggs-epsilon-ad-card .epsilon-ad-body { padding: 22px; }
+            #tggs-epsilon-ad-card .epsilon-ad-points { grid-template-columns: 1fr; gap: 8px; margin: 16px 0 19px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #tggs-epsilon-ad-card { animation: none; }
+            #tggs-epsilon-ad-card .epsilon-ad-cta { transition: none; }
+        }
+    </style>
+    <div id="tggs-epsilon-ad-overlay" aria-hidden="true">
+        <section id="tggs-epsilon-ad-card" role="dialog" aria-modal="true"
+                 aria-labelledby="tggs-epsilon-ad-title" aria-describedby="tggs-epsilon-ad-description">
+            <button id="tggs-epsilon-ad-close" type="button" aria-label="Close advertisement">&times;</button>
+            <div class="epsilon-ad-art">
+                <div class="epsilon-ad-orb" aria-hidden="true"></div>
+                <span class="epsilon-ad-label">✦ Epsilon ecosystem</span>
+                <div class="epsilon-ad-mark" aria-hidden="true">E</div>
+                <h2 id="tggs-epsilon-ad-title">Make learning<br>more powerful.</h2>
+            </div>
+            <div class="epsilon-ad-body">
+                <p class="epsilon-ad-description" id="tggs-epsilon-ad-description">
+                    Meet <strong style="color:#0f172a">Epsilon Learn</strong>, a learning space built to help you
+                    explore resources, organise your notes and discover new ways to learn.
+                </p>
+                <ul class="epsilon-ad-points">
+                    <li>📚 Learning resources</li>
+                    <li>📝 Learn Notes</li>
+                    <li>🧠 AI-powered learning tools</li>
+                    <li>✨ A smarter study space</li>
+                </ul>
+                <div class="epsilon-ad-actions">
+                    <a class="epsilon-ad-cta" href="https://epsilonhub.vercel.app" target="_blank" rel="noopener noreferrer">
+                        Explore Epsilon Learn <span aria-hidden="true" style="margin-left:8px">↗</span>
+                    </a>
+                    <button class="epsilon-ad-dismiss" id="tggs-epsilon-ad-later" type="button">Maybe later</button>
+                </div>
+            </div>
+        </section>
+    </div>
+    <script>
+    (function () {
+        'use strict';
+
+        var STORAGE_KEY = 'tggsoc-epsilon-learn-ad-seen';
+        var SHOW_AFTER_MS = 8500;
+        var overlay = document.getElementById('tggs-epsilon-ad-overlay');
+        if (!overlay) return;
+
+        var closeButton = document.getElementById('tggs-epsilon-ad-close');
+        var laterButton = document.getElementById('tggs-epsilon-ad-later');
+        var card = document.getElementById('tggs-epsilon-ad-card');
+        var previousFocus = null;
+        var dismissed = false;
+
+        function hasSeenAd() {
+            try { return window.sessionStorage.getItem(STORAGE_KEY) === '1'; }
+            catch (error) { return false; }
+        }
+
+        function markSeen() {
+            try { window.sessionStorage.setItem(STORAGE_KEY, '1'); }
+            catch (error) { /* Storage may be unavailable; the ad still works. */ }
+        }
+
+        function closeAd() {
+            if (dismissed) return;
+            dismissed = true;
+            overlay.classList.remove('is-visible');
+            overlay.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+        }
+
+        function showAd() {
+            if (dismissed || hasSeenAd()) return;
+            previousFocus = document.activeElement;
+            overlay.classList.add('is-visible');
+            overlay.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            markSeen();
+            closeButton.focus();
+        }
+
+        closeButton.addEventListener('click', closeAd);
+        laterButton.addEventListener('click', closeAd);
+        overlay.addEventListener('click', function (event) {
+            if (event.target === overlay) closeAd();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (!overlay.classList.contains('is-visible')) return;
+            if (event.key === 'Escape') closeAd();
+            if (event.key === 'Tab') {
+                var focusable = card.querySelectorAll('a[href], button:not([disabled])');
+                if (!focusable.length) return;
+                var first = focusable[0];
+                var last = focusable[focusable.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault(); last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault(); first.focus();
+                }
+            }
+        });
+
+        if (!hasSeenAd()) window.setTimeout(showAd, SHOW_AFTER_MS);
+    })();
+    </script>
+    <!-- End Epsilon Learn promotional ad -->
+
 </body>
 </html>
