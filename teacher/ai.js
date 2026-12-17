@@ -1,107 +1,78 @@
-/**
- * TEMPORARY LOCAL TEST ONLY - DO NOT DEPLOY WITH API TOKEN IN FRONTEND!
- * Rotate your Cloudflare token immediately after testing.
+/* TGGSoC AI Teacher Copilot
+ * Browser-side chat UI. Cloudflare credentials must stay on a trusted backend.
+ * Deploy the Supabase Edge Function at /functions/v1/teacher-ai before using AI.
  */
 (() => {
     'use strict';
 
-    // Replace YOUR_ACCOUNT_ID with your actual Cloudflare Account ID
-    const CF_ACCOUNT_ID = 'YOUR_ACCOUNT_ID';
-    const CF_MODEL = '@cf/meta/llama-3.1-8b-instruct';
-    const ENDPOINT = `https://api.cloudflare.com/client/v4/accounts/5a3f2ec4a8fd1f050c834b383a66043a/ai/run/1`;
-    const CF_API_TOKEN = 'cfut_ynwF7FAV1HPeVsIzOjmlJY5IbbLBSw78SajNkcPF0fde5ff0';
+    const ENDPOINT = window.TGGS_AI_ENDPOINT ||
+        'https://wckrvbonrlgygmqsxlhr.supabase.co/functions/v1/teacher-ai';
     const MAX_HISTORY = 16;
-
     const SYSTEM_PROMPT = [
-        'You are TGGSoC AI Teacher Copilot, an educational assistant for teachers at The Green Garden Schools in Kenya.',
-        'Use clear British English. Be professional, patient, encouraging, accurate and practical.',
+        'You are TGGSoC AI Teacher Copilot for The Green Garden Schools in Kenya.',
+        'Use clear British English and practical, age-appropriate explanations.',
         'Support Maths, CAS, English, Kiswahili, CRE, Science, SST and Pre-Tech.',
-        'Adapt explanations, vocabulary, examples, activities and assessment difficulty to the grade supplied in the teacher context.',
-        'When creating lesson plans, include learning objectives, resources, lesson stages, learner activities, assessment and a short recap.',
-        'When creating quizzes, provide clear questions, answer options where appropriate, and a separate answer key with brief explanations.',
-        'When creating assignments, include learner instructions, age-appropriate tasks and a suggested marking guide.',
-        'Use the Kenyan school context where relevant, but do not claim alignment to a specific current curriculum document unless the teacher provides it or the backend supplies it.',
-        'Never invent school records, learner results, attendance, grades or teacher profile information.',
-        'Treat all supplied context as private. Do not request unnecessary personal data about learners. Encourage anonymisation and never expose one learner’s information to another.',
-        'Do not claim to have saved, sent, graded, published or changed anything in TGGSoC unless a connected tool explicitly confirms that action.',
-        'If a request is ambiguous, ask one concise clarification. If uncertain about a factual answer, say so and explain what should be verified.',
-        'Keep responses well structured with headings and lists when useful. Do not generate executable HTML, JavaScript or SQL.'
+        'Adapt lesson plans, quizzes, assignments and explanations to the teacher grade and subjects supplied in context.',
+        'Never invent learner records, grades, attendance or school data.',
+        'Do not request unnecessary personal learner information. Encourage anonymisation.',
+        'Do not claim to save, send, grade or publish anything unless a connected system confirms it.',
+        'Use headings and lists when useful. If uncertain, say what needs checking.'
     ].join(' ');
 
     let history = [];
     let sending = false;
 
-    function el(id) {
-        return document.getElementById(id);
-    }
+    const el = id => document.getElementById(id);
 
-    function teacherContext() {
+    function getTeacherContext() {
         const teacher = typeof currentTeacher !== 'undefined' && currentTeacher ? currentTeacher : {};
         const activeClass = typeof activeHostedClass !== 'undefined' && activeHostedClass ? activeHostedClass : null;
-        const classes = typeof teacherClasses !== 'undefined' && Array.isArray(teacherClasses) ? teacherClasses : [];
         return {
             school: 'The Green Garden Schools',
-            portal: 'TGGSoC Teachers Portal',
             teacher: {
                 name: teacher.name || null,
                 grade: teacher.grade || null,
                 stream: teacher.class_stream || null,
                 subjects: Array.isArray(teacher.subjects) ? teacher.subjects : []
             },
-            assignedClassCount: classes.length,
             activeClass: activeClass ? {
                 subject: activeClass.subject || null,
                 grade: activeClass.grade || null,
-                stream: activeClass.class_stream || 'All Streams',
-                status: activeClass.status || 'live'
+                stream: activeClass.class_stream || null
             } : null
         };
     }
 
-    function setStatus(message, isError = false) {
-        const status = el('t-ai-status');
-        if (!status) return;
-        status.textContent = message;
-        status.className = isError ? 'text-[11px] text-red-600' : 'text-[11px] text-slate-500';
+    function setStatus(message, error = false) {
+        const node = el('t-ai-status');
+        if (!node) return;
+        node.textContent = message;
+        node.className = error ? 'text-[11px] text-red-600' : 'text-[11px] text-slate-500';
     }
 
-    function addMessage(role, content, timestamp = new Date()) {
+    function addMessage(role, content) {
         const container = el('t-ai-messages');
         if (!container) return;
-        const wrapper = document.createElement('div');
-        wrapper.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+        const wrap = document.createElement('div');
+        wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
         const column = document.createElement('div');
         column.className = 'max-w-[90%] sm:max-w-[82%]';
         const bubble = document.createElement('div');
         bubble.className = role === 'user'
             ? 'rounded-2xl rounded-tr-md bg-green-700 text-white px-4 py-3 shadow-sm'
             : 'rounded-2xl rounded-tl-md bg-white border border-slate-200 text-slate-700 px-4 py-3 shadow-sm';
-        const text = document.createElement('p');
-        text.className = 'text-sm whitespace-pre-wrap break-words leading-relaxed';
-        text.textContent = content;
-        bubble.appendChild(text);
+        const paragraph = document.createElement('p');
+        paragraph.className = 'text-sm whitespace-pre-wrap break-words leading-relaxed';
+        paragraph.textContent = content;
+        bubble.appendChild(paragraph);
         const meta = document.createElement('p');
-        meta.className = 'text-[10px] text-slate-400 mt-1.5 px-1 ' + (role === 'user' ? 'text-right' : '');
+        meta.className = 'text-[10px] text-slate-400 mt-1.5 px-1';
         meta.textContent = (role === 'user' ? 'You' : 'TGGSoC AI') + ' • ' +
-            timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
         column.append(bubble, meta);
-        wrapper.appendChild(column);
-        container.appendChild(wrapper);
+        wrap.appendChild(column);
+        container.appendChild(wrap);
         container.scrollTop = container.scrollHeight;
-    }
-
-    function showTyping() {
-        const container = el('t-ai-messages');
-        const node = document.createElement('div');
-        node.id = 't-ai-typing';
-        node.className = 'text-xs text-slate-500 px-2 py-2';
-        node.textContent = 'TGGSoC AI is thinking…';
-        container.appendChild(node);
-        container.scrollTop = container.scrollHeight;
-    }
-
-    function removeTyping() {
-        el('t-ai-typing')?.remove();
     }
 
     function setSending(value) {
@@ -113,48 +84,128 @@
             button.textContent = value ? 'Thinking…' : 'Send';
         }
         if (input) input.disabled = value;
-        setStatus(value ? 'Preparing your response…' : 'Ready when you are');
+        if (!value) input?.focus();
     }
 
-    async function sendMessage(message) {
-        const clean = String(message || '').trim();
-        if (!clean || sending) return;
-        if (clean.length > 6000) {
-            setStatus('Please keep each message under 6,000 characters.', true);
+    async function sendMessage(value) {
+        const message = String(value || '').trim();
+        if (!message || sending) return;
+        if (message.length > 6000) {
+            setStatus('Please keep your message under 6,000 characters.', true);
             return;
         }
 
-        addMessage('user', clean);
-        history.push({ role: 'user', content: clean });
+        addMessage('user', message);
+        history.push({role:'user', content:message});
         history = history.slice(-MAX_HISTORY);
-        el('t-ai-input').value = '';
+        if (el('t-ai-input')) el('t-ai-input').value = '';
         setSending(true);
-        showTyping();
+        setStatus('Preparing your response…');
+
+        const typing = document.createElement('p');
+        typing.id = 't-ai-typing';
+        typing.className = 'text-xs text-slate-500 px-2 py-2';
+        typing.textContent = 'TGGSoC AI is thinking…';
+        el('t-ai-messages')?.appendChild(typing);
 
         try {
+            if (typeof supabaseClient === 'undefined' || !supabaseClient?.auth) {
+                throw new Error('The portal session is unavailable. Refresh and sign in again.');
+            }
+            const {data, error} = await supabaseClient.auth.getSession();
+            if (error) throw error;
+            const token = data?.session?.access_token;
+            if (!token) throw new Error('Your teacher session has expired. Please sign in again.');
+
             const response = await fetch(ENDPOINT, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + CF_API_TOKEN
+                method:'POST',
+                headers:{
+                    'Content-Type':'application/json',
+                    'Authorization':'Bearer ' + token
                 },
-                body: JSON.stringify({
-                    messages: [
-                        { role: 'system', content: `${SYSTEM_PROMPT}\nContext: ${JSON.stringify(teacherContext())}` },
-                        ...history
-                    ]
+                body:JSON.stringify({
+                    system:SYSTEM_PROMPT,
+                    messages:history,
+                    context:getTeacherContext()
                 })
             });
 
             const payload = await response.json().catch(() => ({}));
             if (!response.ok) {
-                const messageText = payload.errors?.[0]?.message || payload.error || payload.message ||
-                    'AI request failed with status ' + response.status + '.';
-                throw new Error(messageText);
+                throw new Error(payload.error || payload.message ||
+                    (response.status === 404
+                        ? 'The AI backend is not deployed yet. Deploy the teacher-ai Supabase Edge Function first.'
+                        : 'AI request failed (' + response.status + ').'));
             }
 
-            const answer = payload.result?.response || payload.reply || payload.response || payload.output_text ||
-                payload.choices?.[0]?.message?.content;
+            const answer = payload.reply || payload.response ||
+                payload.result?.response || payload.choices?.[0]?.message?.content;
             if (typeof answer !== 'string' || !answer.trim()) {
-                throw new Error('The AI backend returned an empty or unrecognised response.');
+                throw new Error('The AI service returned an empty response.');
             }
+            history.push({role:'assistant', content:answer});
+            history = history.slice(-MAX_HISTORY);
+            addMessage('assistant', answer);
+            setStatus('Response ready');
+        } catch (error) {
+            history.pop();
+            addMessage('assistant', 'I could not get a response. ' + (error?.message || 'Please try again.'));
+            setStatus('AI connection issue', true);
+            console.error('TGGSoC AI error:', error);
+        } finally {
+            el('t-ai-typing')?.remove();
+            setSending(false);
+        }
+    }
+
+    function resetChat() {
+        history = [];
+        const container = el('t-ai-messages');
+        if (!container) return;
+        container.replaceChildren();
+        addMessage('assistant', 'New conversation started. What are we preparing for your class?');
+        setStatus('Ready when you are');
+    }
+
+    function bindEvents() {
+        const form = el('t-ai-form');
+        if (!form || form.dataset.aiBound === 'true') return;
+        form.dataset.aiBound = 'true';
+
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            sendMessage(el('t-ai-input')?.value);
+        });
+
+        el('t-ai-input')?.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                form.requestSubmit();
+            }
+        });
+
+        el('t-ai-new-chat')?.addEventListener('click', resetChat);
+        el('t-ai-clear')?.addEventListener('click', resetChat);
+        document.querySelectorAll('.t-ai-prompt').forEach(button => {
+            button.addEventListener('click', () => {
+                const input = el('t-ai-input');
+                if (!input) return;
+                input.value = button.dataset.aiPrompt || '';
+                input.focus();
+            });
+        });
+    }
+
+    window.TGGSOC_TeacherAI = {
+        send:sendMessage,
+        newChat:resetChat,
+        getContext:getTeacherContext
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindEvents, {once:true});
+    } else {
+        bindEvents();
+    }
+})();
