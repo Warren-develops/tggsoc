@@ -2340,6 +2340,7 @@
             isOpen: false,
             currentIndex: 0,
             showNotes: false,
+            controlsTimer: null,
 
             open(requestFullscreen = true) {
                 this.isOpen = true;
@@ -2358,6 +2359,7 @@
 
             close() {
                 this.isOpen = false;
+                clearTimeout(this.controlsTimer);
                 const overlay = document.getElementById('presentation-viewer-overlay');
                 overlay.classList.add('hidden');
                 overlay.classList.remove('flex');
@@ -2377,9 +2379,10 @@
 
             fitViewerStage() {
                 if (!this.isOpen) return;
-                const scaleX = window.innerWidth / 1920;
-                const scaleY = window.innerHeight / 1080;
-                const scale = Math.min(scaleX, scaleY);
+                const overlay = document.getElementById('presentation-viewer-overlay');
+                const scaleX = overlay.clientWidth / 1920;
+                const scaleY = overlay.clientHeight / 1080;
+                const scale = Math.max(0.01, Math.min(scaleX, scaleY));
                 document.getElementById('viewer-stage-wrapper').style.transform = `scale(${scale})`;
             },
 
@@ -2398,8 +2401,16 @@
             },
 
             toggleToolbar(show) {
+                clearTimeout(this.controlsTimer);
                 document.getElementById('viewer-control-bar').classList.toggle('hidden', !show);
                 document.getElementById('viewer-show-toolbar-btn').classList.toggle('hidden', show);
+                if (show && this.isOpen) {
+                    this.controlsTimer = setTimeout(() => this.toggleToolbar(false), 5000);
+                }
+            },
+
+            resetControlsTimer() {
+                if (this.isOpen) this.toggleToolbar(true);
             },
 
             togglePresenterNotes(force) {
@@ -2849,6 +2860,7 @@
         window.addEventListener('keydown', (e) => {
             // Presentation Viewer shortcuts
             if (PresentationViewer.isOpen) {
+                PresentationViewer.resetControlsTimer();
                 if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
                     e.preventDefault();
                     PresentationViewer.next();
@@ -2912,6 +2924,9 @@
             CanvasEditor.fitToViewport();
             PresentationViewer.fitViewerStage();
         });
+
+        window.addEventListener('pointermove', () => PresentationViewer.resetControlsTimer());
+        window.addEventListener('touchstart', () => PresentationViewer.resetControlsTimer(), { passive: true });
 
         window.addEventListener('DOMContentLoaded', () => {
             const settings = StorageManager.loadSettings();
