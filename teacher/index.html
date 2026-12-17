@@ -2298,16 +2298,7 @@
                     mediaRecorder = new MediaRecorder(hostBroadcastStream, { mimeType: 'video/webm' });
                     mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
                     mediaRecorder.onstop = () => {
-                        const blob = new Blob(recordedChunks, { type: 'video/webm' });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = `TGGS-${activeHostedClass?.subject || 'Class'}-Grade${activeHostedClass?.grade || ''}-${Date.now()}.webm`;
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                        setTimeout(() => URL.revokeObjectURL(url), 1000);
-                        showToast('Screen recording saved (.webm) and camera restored.');
+                        recordedChunks = [];
                     };
                     mediaRecorder.start();
                     isRecording = true;
@@ -2413,6 +2404,6 @@
             }
         });
     </script>
-    <script src="ai.js"></script>
+   
 </body>
 </html>
