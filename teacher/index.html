@@ -240,6 +240,14 @@
                         <span>Teacher Activity</span>
                     </button>
 
+                 <!--   <button id="t-nav-ai" onclick="switchTeacherView('ai')"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364-1.414-1.414M7.05 7.05 5.636 5.636m12.728 0L16.95 7.05M7.05 16.95l-1.414 1.414M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" />
+                        </svg>
+                        <span>AI Teacher Copilot</span>
+                    </button> -->
+
                     <button id="t-nav-settings" onclick="switchTeacherView('settings')"
                         class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -250,11 +258,6 @@
                     </button>
                 </div>
 
-                    <button id="t-nav-ai" onclick="switchTeacherView('ai')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M8 9.5a4 4 0 1 1 8 0c0 1.5-.75 2.25-1.5 3s-1.5 1.5-1.5 3h-2c0-1.5-.75-2.25-1.5-3S8 11 8 9.5z"/></svg>
-                        <span>AI Teacher Copilot</span>
-                        <span class="ml-auto text-[9px] font-bold text-green-700 bg-green-50 border border-green-100 px-1.5 py-0.5 rounded-full">AI</span>
-                    </button>
                 <div class="pt-3 border-t border-slate-100 space-y-1">
                     <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Quick Access</p>
                     <a href="parents.html" class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-green-50 hover:text-green-800 transition">
@@ -390,6 +393,97 @@
                     </div>
                 </div>
 
+                <div id="t-view-ai" class="hidden space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-[11px] font-bold text-green-800">✦ TGGSoC AI Teacher Copilot</span>
+                            <h2 class="mt-2 text-xl font-extrabold tracking-tight text-slate-900">Your teaching partner</h2>
+                            <p id="ai-teacher-greeting" class="mt-1 text-sm text-slate-500">Plan lessons, prepare learning resources and get classroom support.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="ai-new-conversation" type="button" class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">＋ New conversation</button>
+                            <button id="ai-clear-conversation" type="button" class="rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50">Clear chat</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 xl:grid-cols-[250px_minmax(0,1fr)]">
+                        <aside class="space-y-4">
+                            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                <div class="mb-3 flex items-center justify-between">
+                                    <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">Conversation history</h3>
+                                    <span class="text-[10px] text-slate-400">This device</span>
+                                </div>
+                                <div id="ai-history-list" class="max-h-56 space-y-1 overflow-y-auto">
+                                    <p class="px-3 py-4 text-xs text-slate-400">Your conversations will appear here.</p>
+                                </div>
+                            </section>
+                            <section class="rounded-2xl border border-green-100 bg-green-50/70 p-4">
+                                <h3 class="text-xs font-bold uppercase tracking-wide text-green-900">Try asking</h3>
+                                <div class="mt-2 space-y-1.5">
+                                    <button type="button" data-ai-suggestion="Plan an engaging lesson for my next class." class="block w-full rounded-lg px-2.5 py-2 text-left text-xs text-green-900 hover:bg-white">Plan an engaging lesson</button>
+                                    <button type="button" data-ai-suggestion="Explain a difficult concept in a simple, grade-appropriate way and give me a classroom example." class="block w-full rounded-lg px-2.5 py-2 text-left text-xs text-green-900 hover:bg-white">Simplify a difficult concept</button>
+                                    <button type="button" data-ai-suggestion="Suggest three interactive activities and quick revision questions for my class." class="block w-full rounded-lg px-2.5 py-2 text-left text-xs text-green-900 hover:bg-white">Create an interactive activity</button>
+                                    <button type="button" data-ai-suggestion="Draft a friendly homework reminder for learners and their parents. Ask me for any missing details rather than inventing them." class="block w-full rounded-lg px-2.5 py-2 text-left text-xs text-green-900 hover:bg-white">Draft a parent reminder</button>
+                                </div>
+                            </section>
+                            <p class="px-1 text-[10px] leading-relaxed text-slate-400">Review AI suggestions before sharing. Conversation history is saved in this browser and can be deleted here.</p>
+                        </aside>
+
+                        <section class="flex min-h-[620px] min-w-0 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-green-700 text-sm font-extrabold text-white">AI</div>
+                                    <div><p class="text-sm font-bold text-slate-900">TGGSoC AI Teacher Copilot</p><p class="text-[11px] text-slate-500">Ready to support your classroom</p></div>
+                                </div>
+                                <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                                    <span class="h-2 w-2 rounded-full bg-green-500"></span><span>Teacher portal assistant</span>
+                                </div>
+                            </div>
+
+                            <div id="ai-messages" class="flex-1 space-y-4 overflow-y-auto px-3 py-5 sm:px-5" aria-live="polite" aria-label="Copilot conversation">
+                                <div id="ai-welcome" class="mx-auto max-w-xl py-7 text-center">
+                                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-2xl text-green-800">✦</div>
+                                    <h3 class="mt-4 text-lg font-bold text-slate-900">How can I help you teach today?</h3>
+                                    <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">Build a lesson plan, generate a quiz or assignment, draft a class update, or ask for teaching ideas.</p>
+                                    <div class="mt-5 flex flex-wrap justify-center gap-2">
+                                        <button type="button" data-ai-suggestion="Create a short, engaging starter activity for my next lesson." class="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:border-green-300 hover:text-green-800">Lesson starter</button>
+                                        <button type="button" data-ai-suggestion="Give me five quick revision questions on a topic I specify. Ask me for the topic first." class="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:border-green-300 hover:text-green-800">Revision questions</button>
+                                        <button type="button" data-ai-suggestion="Suggest a practical classroom demonstration for a science concept. Ask me for the grade and concept first." class="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:border-green-300 hover:text-green-800">Classroom demonstration</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="ai-typing-indicator" class="hidden px-5 pb-2" role="status" aria-label="Copilot is responding">
+                                <div class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500"><span class="flex gap-1"><i class="h-1.5 w-1.5 animate-bounce rounded-full bg-green-600"></i><i class="h-1.5 w-1.5 animate-bounce rounded-full bg-green-600 [animation-delay:120ms]"></i><i class="h-1.5 w-1.5 animate-bounce rounded-full bg-green-600 [animation-delay:240ms]"></i></span>Preparing your response…</div>
+                            </div>
+
+                            <div class="border-t border-slate-200 bg-white p-3 sm:p-4">
+                                <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                    <div class="col-span-2 sm:col-span-1">
+                                        <label for="ai-tool-select" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Copilot tool</label>
+                                        <select id="ai-tool-select" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-green-500">
+                                            <option value="general">General assistant</option><option value="lesson">Lesson planner</option><option value="quiz">Quiz generator</option><option value="assignment">Assignment generator</option><option value="teaching">Teaching assistant</option><option value="performance">Student performance assistant</option><option value="announcement">Announcement generator</option><option value="live">Live classroom assistant</option>
+                                        </select>
+                                    </div>
+                                    <div data-ai-tool-field="lesson,quiz,assignment,teaching,announcement" class="hidden"><label for="ai-tool-grade" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Grade</label><select id="ai-tool-grade" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700"><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></div>
+                                    <div data-ai-tool-field="lesson,quiz,assignment,teaching,announcement" class="hidden"><label for="ai-tool-subject" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Subject</label><select id="ai-tool-subject" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700"><option value="">Select subject</option></select></div>
+                                    <div data-ai-tool-field="lesson,quiz,assignment,teaching,announcement" class="hidden"><label for="ai-tool-topic" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Topic / focus</label><input id="ai-tool-topic" maxlength="180" type="text" placeholder="e.g. Fractions" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700" /></div>
+                                    <div data-ai-tool-field="lesson" class="hidden"><label for="ai-tool-duration" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Duration (minutes)</label><input id="ai-tool-duration" type="number" min="10" max="240" value="40" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700" /></div>
+                                    <div data-ai-tool-field="quiz,assignment" class="hidden"><label for="ai-tool-difficulty" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Difficulty</label><select id="ai-tool-difficulty" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700"><option value="mixed">Mixed</option><option value="easy">Easy</option><option value="moderate">Moderate</option><option value="challenging">Challenging</option></select></div>
+                                    <div data-ai-tool-field="quiz,assignment" class="hidden"><label for="ai-tool-count" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Number of questions</label><input id="ai-tool-count" type="number" min="1" max="30" value="10" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700" /></div>
+                                    <div class="flex items-end"><button id="ai-generate-button" type="button" class="hidden w-full rounded-xl bg-green-50 px-3 py-2 text-xs font-bold text-green-800 hover:bg-green-100">Generate resource</button></div>
+                                </div>
+                                <form id="ai-chat-form" class="flex items-end gap-2">
+                                    <label class="sr-only" for="ai-message-input">Message the Copilot</label>
+                                    <textarea id="ai-message-input" rows="1" maxlength="5000" placeholder="Ask a teaching question… (Enter to send, Shift+Enter for a new line)" class="max-h-44 min-h-11 flex-1 resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-green-500 focus:bg-white focus:ring-2 focus:ring-green-100" required></textarea>
+                                    <button id="ai-send-button" type="submit" class="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"><span id="ai-send-label">Send</span><span aria-hidden="true">↑</span></button>
+                                </form>
+                                <div class="mt-2 flex flex-wrap items-center justify-between gap-2"><p id="ai-status" class="min-h-5 text-xs text-slate-500" role="status">Ready to help with your teaching.</p><p class="text-[10px] text-slate-400">AI suggestions may need checking before use.</p></div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
                 <div id="t-view-settings" class="hidden">
                     <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs max-w-2xl">
                         <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
@@ -405,67 +499,6 @@
                         <dl id="teacher-settings-summary" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"></dl>
                     </div>
                 </div>
-
-                <section id="t-view-ai" class="hidden flex flex-col gap-5 min-h-[calc(100vh-9rem)]">
-                    <div class="bg-gradient-to-r from-green-800 to-emerald-700 rounded-3xl p-5 sm:p-7 text-white shadow-lg shadow-green-900/10">
-                        <div class="flex flex-wrap items-start justify-between gap-4">
-                            <div class="max-w-2xl">
-                                <span class="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-green-100 bg-white/10 border border-white/15 rounded-full px-3 py-1">TGGSoC AI</span>
-                                <h2 class="text-2xl sm:text-3xl font-extrabold mt-3">Your teaching copilot.</h2>
-                                <p class="text-sm text-green-50/90 mt-2">Plan lessons, create assessments, explain difficult topics and prepare classroom resources.</p>
-                            </div>
-                            <button id="t-ai-new-chat" type="button" class="px-4 py-2.5 rounded-xl bg-white text-green-800 hover:bg-green-50 text-xs font-bold transition">＋ New chat</button>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_260px] gap-5 flex-1 min-h-0">
-                        <div class="bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col min-h-[520px] overflow-hidden">
-                            <div class="px-4 sm:px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    <div class="w-9 h-9 rounded-xl bg-green-100 text-green-800 flex items-center justify-center font-extrabold">AI</div>
-                                    <div class="min-w-0">
-                                        <p class="text-sm font-bold text-slate-900">TGGSoC Teacher Copilot</p>
-                                        <p id="t-ai-status" class="text-[11px] text-slate-500">Ready when you are</p>
-                                    </div>
-                                </div>
-                                <button id="t-ai-clear" type="button" class="text-xs font-semibold text-slate-500 hover:text-red-600">Clear chat</button>
-                            </div>
-                            <div id="t-ai-messages" aria-live="polite" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-slate-50/60">
-                                <div class="max-w-2xl">
-                                    <div class="inline-block bg-white border border-slate-200 rounded-2xl rounded-tl-md px-4 py-3 shadow-sm">
-                                        <p class="text-sm text-slate-700">Hello! I’m your TGGSoC teaching assistant. I can help you prepare lessons, build quizzes, create assignments and explain concepts.</p>
-                                    </div>
-                                    <p class="text-[10px] text-slate-400 mt-1.5">TGGSoC AI • Just now</p>
-                                </div>
-                            </div>
-                            <div class="border-t border-slate-100 p-3 sm:p-4 bg-white">
-                                <form id="t-ai-form" onsubmit="event.preventDefault(); return false;" class="flex items-end gap-2">
-                                    <textarea id="t-ai-input" rows="2" maxlength="6000" placeholder="Ask your teaching copilot..." class="flex-1 resize-y min-h-[48px] max-h-36 px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none text-sm" required></textarea>
-                                    <button id="t-ai-send" type="submit" class="h-12 px-4 sm:px-5 rounded-2xl bg-green-700 hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold transition">Send</button>
-                                </form>
-                                <p class="text-[10px] text-slate-400 mt-2 px-1">AI can make mistakes. Review educational content before sharing it with learners.</p>
-                            </div>
-                        </div>
-
-                        <aside class="space-y-4">
-                            <div class="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm">
-                                <h3 class="text-sm font-bold text-slate-900">Quick prompts</h3>
-                                <p class="text-xs text-slate-500 mt-1 mb-3">Start with a teaching task.</p>
-                                <div class="space-y-2">
-                                    <button type="button" data-ai-prompt="Create a detailed 40-minute lesson plan for my grade and subject. Include objectives, activities, resources and assessment." class="t-ai-prompt w-full text-left p-3 rounded-xl bg-green-50 hover:bg-green-100 border border-green-100 text-xs font-semibold text-green-900">📚 Plan a lesson</button>
-                                    <button type="button" data-ai-prompt="Create a 10-question quiz for my grade and subject, with multiple-choice options and an answer key." class="t-ai-prompt w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-100 text-xs font-semibold text-slate-700">✏️ Generate a quiz</button>
-                                    <button type="button" data-ai-prompt="Create a learner assignment for my grade and subject, with clear instructions and a marking guide." class="t-ai-prompt w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-100 text-xs font-semibold text-slate-700">📝 Create an assignment</button>
-                                    <button type="button" data-ai-prompt="Suggest five engaging classroom activities for a lesson in my subject and grade." class="t-ai-prompt w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-100 text-xs font-semibold text-slate-700">💡 Teaching activities</button>
-                                    <button type="button" data-ai-prompt="Explain a difficult topic in simple, age-appropriate language and give classroom examples." class="t-ai-prompt w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-100 text-xs font-semibold text-slate-700">🔎 Explain a topic</button>
-                                </div>
-                            </div>
-                            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-                                <p class="text-xs font-bold text-amber-900">Teacher review matters</p>
-                                <p class="text-xs text-amber-800 mt-1 leading-relaxed">Check generated answers, curriculum alignment and marking schemes before using them in class. Do not enter confidential learner information.</p>
-                            </div>
-                        </aside>
-                    </div>
-                </section>
             </main>
         </div>
     </div>
@@ -1278,15 +1311,15 @@
             document.getElementById('teacher-topbar-title').textContent = titles[viewName] || 'Teachers Portal';
 
             ['dashboard', 'students', 'activity', 'settings', 'ai'].forEach(v => {
-                const view = document.getElementById(`t-view-${v}`);
+                document.getElementById(`t-view-${v}`).classList.toggle('hidden', v !== viewName);
                 const nav = document.getElementById(`t-nav-${v}`);
-                if (view) view.classList.toggle('hidden', v !== viewName);
-                if (nav) {
-                    nav.className = v === viewName
-                        ? 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-green-50 text-green-800 border border-green-200/70 transition'
-                        : 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition';
+                if (v === viewName) {
+                    nav.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-green-50 text-green-800 border border-green-200/70 transition';
+                } else {
+                    nav.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100/80 transition';
                 }
             });
+            if (viewName === 'ai') window.initializeTeacherCopilot?.();
             if (window.innerWidth < 1024) toggleTeacherSidebar(false);
         }
 
@@ -2380,6 +2413,6 @@
             }
         });
     </script>
-    <script src="./ai.js"></script>
+    <script src="ai.js"></script>
 </body>
 </html>
