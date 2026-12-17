@@ -439,7 +439,7 @@
                                 </div>
                             </div>
                             <div class="border-t border-slate-100 p-3 sm:p-4 bg-white">
-                                <form id="t-ai-form" class="flex items-end gap-2">
+                                <form id="t-ai-form" onsubmit="event.preventDefault(); return false;" class="flex items-end gap-2">
                                     <textarea id="t-ai-input" rows="2" maxlength="6000" placeholder="Ask your teaching copilot..." class="flex-1 resize-y min-h-[48px] max-h-36 px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none text-sm" required></textarea>
                                     <button id="t-ai-send" type="submit" class="h-12 px-4 sm:px-5 rounded-2xl bg-green-700 hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold transition">Send</button>
                                 </form>
