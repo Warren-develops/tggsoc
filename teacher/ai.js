@@ -1,13 +1,15 @@
-/* TGGSoC AI Teacher Copilot
- * Frontend only. The Cloudflare token must remain on a trusted server.
- * Configure window.TGGS_AI_ENDPOINT to your authenticated backend endpoint,
- * or deploy the Supabase Edge Function at /functions/v1/teacher-ai.
+/**
+ * TEMPORARY LOCAL TEST ONLY - DO NOT DEPLOY WITH API TOKEN IN FRONTEND!
+ * Rotate your Cloudflare token immediately after testing.
  */
 (() => {
     'use strict';
 
-    const DEFAULT_ENDPOINT = 'https://wckrvbonrlgygmqsxlhr.supabase.co/functions/v1/teacher-ai';
-    const ENDPOINT = window.TGGS_AI_ENDPOINT || DEFAULT_ENDPOINT;
+    // Replace YOUR_ACCOUNT_ID with your actual Cloudflare Account ID
+    const CF_ACCOUNT_ID = 'YOUR_ACCOUNT_ID';
+    const CF_MODEL = '@cf/meta/llama-3.1-8b-instruct';
+    const ENDPOINT = `https://api.cloudflare.com/client/v4/accounts/5a3f2ec4a8fd1f050c834b383a66043a/ai/run/1`;
+    const CF_API_TOKEN = 'cfut_ynwF7FAV1HPeVsIzOjmlJY5IbbLBSw78SajNkcPF0fde5ff0';
     const MAX_HISTORY = 16;
 
     const SYSTEM_PROMPT = [
@@ -130,102 +132,29 @@
         showTyping();
 
         try {
-            if (typeof supabaseClient === 'undefined' || !supabaseClient?.auth) {
-                throw new Error('The TGGSoC Supabase client is unavailable. Refresh the portal and sign in again.');
-            }
-            const { data, error } = await supabaseClient.auth.getSession();
-            if (error) throw error;
-            const accessToken = data?.session?.access_token;
-            if (!accessToken) throw new Error('Your teacher session has expired. Please sign in again.');
-
             const response = await fetch(ENDPOINT, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + accessToken
+                    'Authorization': 'Bearer ' + CF_API_TOKEN
                 },
                 body: JSON.stringify({
-                    system: SYSTEM_PROMPT,
-                    messages: history,
-                    context: teacherContext()
+                    messages: [
+                        { role: 'system', content: `${SYSTEM_PROMPT}\nContext: ${JSON.stringify(teacherContext())}` },
+                        ...history
+                    ]
                 })
             });
 
             const payload = await response.json().catch(() => ({}));
             if (!response.ok) {
-                const messageText = payload.error || payload.message ||
-                    (response.status === 404
-                        ? 'The AI backend endpoint is not deployed yet. Deploy the authenticated teacher-ai backend and configure TGGS_AI_ENDPOINT.'
-                        : 'AI request failed with status ' + response.status + '.');
+                const messageText = payload.errors?.[0]?.message || payload.error || payload.message ||
+                    'AI request failed with status ' + response.status + '.';
                 throw new Error(messageText);
             }
 
-            const answer = payload.reply || payload.response || payload.output_text ||
-                payload.result?.response || payload.choices?.[0]?.message?.content;
+            const answer = payload.result?.response || payload.reply || payload.response || payload.output_text ||
+                payload.choices?.[0]?.message?.content;
             if (typeof answer !== 'string' || !answer.trim()) {
                 throw new Error('The AI backend returned an empty or unrecognised response.');
             }
-            history.push({ role: 'assistant', content: answer });
-            history = history.slice(-MAX_HISTORY);
-            addMessage('assistant', answer);
-            setStatus('Response ready');
-        } catch (error) {
-            history.pop();
-            addMessage('assistant', 'I could not reach the AI service. ' + (error?.message || 'Please try again later.'));
-            setStatus('Connection issue', true);
-            console.error('TGGSoC AI request failed:', error);
-        } finally {
-            removeTyping();
-            setSending(false);
-            el('t-ai-input')?.focus();
-        }
-    }
-
-    function resetChat() {
-        history = [];
-        const container = el('t-ai-messages');
-        if (!container) return;
-        container.replaceChildren();
-        addMessage('assistant', 'New conversation started. I can help you plan lessons, create assessments, explain topics and prepare classroom resources.');
-        setStatus('New conversation');
-    }
-
-    function bindEvents() {
-        const form = el('t-ai-form');
-        if (!form || form.dataset.bound === 'true') return;
-        form.dataset.bound = 'true';
-
-        form.addEventListener('submit', event => {
-            event.preventDefault();
-            sendMessage(el('t-ai-input')?.value);
-        });
-
-        el('t-ai-input')?.addEventListener('keydown', event => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                form.requestSubmit();
-            }
-        });
-
-        el('t-ai-new-chat')?.addEventListener('click', resetChat);
-        el('t-ai-clear')?.addEventListener('click', resetChat);
-
-        document.querySelectorAll('.t-ai-prompt').forEach(button => {
-            button.addEventListener('click', () => {
-                const input = el('t-ai-input');
-                if (!input) return;
-                input.value = button.dataset.aiPrompt || '';
-                input.focus();
-            });
-        });
-    }
-
-    document.addEventListener('DOMContentLoaded', bindEvents);
-    if (document.readyState !== 'loading') bindEvents();
-
-    window.TGGSOC_TeacherAI = {
-        newChat: resetChat,
-        send: sendMessage,
-        getContext: teacherContext
-    };
-})();
