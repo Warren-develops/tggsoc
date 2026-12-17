@@ -1471,7 +1471,7 @@
             container.innerHTML = '<p class="text-sm text-slate-500 col-span-full py-6 text-center">Loading teacher activity...</p>';
             try {
                 const [teachersResult, classesResult] = await Promise.all([
-                    supabaseClient.from('teachers').select('id, name, email, grade, class_stream, subjects').order('name', { ascending: true }),
+                    supabaseClient.from('teachers').select('id, name, email, grade, class_stream, subjects').not('id', 'is', null).order('name', { ascending: true }),
                     supabaseClient.from('classes').select('teacher_id, subject, grade, class_stream, topic, status').eq('status', 'live')
                 ]);
 
