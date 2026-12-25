@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#15803d" />
+    <meta name="description" content="The Green Garden Schools online learning and classroom portal." />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
     <title>Parents Portal • The Green Garden Schools Online Classes</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1238,5 +1243,15 @@
     </script>
     <!-- End Epsilon Learn promotional ad -->
 
+
+    <!-- TGGSoC PWA service worker -->
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js", { scope: "/" })
+            .catch(error => console.error("TGGSoC service worker registration failed:", error));
+        });
+      }
+    </script>
 </body>
 </html>
