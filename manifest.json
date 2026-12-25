@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "The Green Garden Schools Online Classes",
+  "short_name": "TGGSoC",
+  "description": "The Green Garden Schools online learning and classroom portal.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#15803d",
+  "categories": ["education"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
